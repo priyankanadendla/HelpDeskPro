@@ -54,6 +54,7 @@ app.use('/api', require('./src/routes/ticketSlaDetails'));
 app.use('/api', require('./src/routes/auditFilters'));
 app.use('/api', require('./src/routes/serviceMetrics'));
 app.use('/api', require('./src/routes/relatedTickets'));
+app.use('/api', require('./src/routes/contactPreferences'));
 app.use('/api', require('./src/routes/ticketTimeEntries'));
 app.use('/api', require('./src/routes/agentAvailability'));
 app.use('/api', require('./src/routes/ticketTemplates'));
