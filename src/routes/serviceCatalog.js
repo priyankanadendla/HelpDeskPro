@@ -1,6 +1,8 @@
 'use strict';
 
 const router = require('express').Router();
+const { auth } = require('../middleware');
+router.use(auth);
 const {
   db, mapCatalog, getCatalogItem, getRequest, listRequests, countRequests,
   listAllRequestsForAnalytics, insertEvent, listEvents, listComments,
