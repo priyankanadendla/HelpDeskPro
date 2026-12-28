@@ -68,6 +68,7 @@ app.use('/api', require('./src/routes/knowledgeBookmarks'));
 app.use('/api', require('./src/routes/ticketTimeEntries'));
 app.use('/api', require('./src/routes/agentAvailability'));
 app.use('/api', require('./src/routes/ticketTemplates'));
+app.use('/api', require('./src/routes/agentSkills'));
 
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
