@@ -41,6 +41,7 @@ app.use('/api', appRoutes);
 app.use('/api', require('./src/routes/notificationPreferences'));
 app.use('/api', require('./src/routes/knowledgeFeedback'));
 app.use('/api', require('./src/routes/ticketWatchers'));
+app.use('/api', require('./src/routes/savedTicketFilters'));
 
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
