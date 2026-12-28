@@ -1,0 +1,1 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {normalizeChecklistLabel}=require('../src/routes/ticketChecklists');test('checklist labels are trimmed and bounded',()=>{assert.equal(normalizeChecklistLabel('  Verify fix  '),'Verify fix');assert.equal(normalizeChecklistLabel(''),null);assert.equal(normalizeChecklistLabel('x'.repeat(181)),null);});
