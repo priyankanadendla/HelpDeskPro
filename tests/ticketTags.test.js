@@ -1,0 +1,3 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {normalizeTags}=require('../src/ticketTags');
+test('normalizes case, whitespace and punctuation and removes duplicates',()=>assert.deepEqual(normalizeTags([' Network Team ','network team','VPN!','',42]),['network-team','vpn']));
+test('respects count and length limits',()=>assert.deepEqual(normalizeTags(['abcdef','second'],{maxTags:1,maxLength:3}),['abc']));
