@@ -59,6 +59,7 @@ app.use('/api', require('./src/routes/ticketEscalations'));
 app.use('/api', require('./src/routes/slaPauseResume'));
 app.use('/api', require('./src/routes/supportQueue'));
 app.use('/api', require('./src/routes/serviceAnnouncements'));
+app.use('/api', require('./src/routes/customerDashboard'));
 app.use('/api', require('./src/routes/ticketChecklists'));
 app.use('/api', require('./src/routes/shiftHandoff'));
 app.use('/api', require('./src/routes/knowledgeSearchInsights'));
