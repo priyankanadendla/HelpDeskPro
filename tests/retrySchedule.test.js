@@ -1,0 +1,3 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {retryDelay,buildRetrySchedule}=require('../src/retrySchedule');
+test('doubles delay and caps maximum',()=>assert.deepEqual(buildRetrySchedule(4,{baseDelayMs:100,maxDelayMs:250}).map(x=>x.delayMs),[100,200,250,250]));
+test('rejects invalid attempts and schedule sizes',()=>{assert.throws(()=>retryDelay(0),RangeError);assert.throws(()=>buildRetrySchedule(101),RangeError);});
