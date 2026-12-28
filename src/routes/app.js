@@ -199,6 +199,11 @@ router.delete('/tickets/:id/comments/:commentId', auth, requireTicketAccess, (re
   return res.json({ success: true });
 });
 
+router.get('/support/canned-responses', auth, support, (req, res) => {
+  const { listCannedResponses } = require('../cannedResponses');
+  return res.json({ items: listCannedResponses(req.query.category) });
+});
+
 router.get('/support/agents', auth, support, (req, res) => {
   const agents = db.prepare("SELECT id, name, email, role FROM users WHERE role IN ('agent', 'admin') ORDER BY name").all();
   return res.json(agents);
