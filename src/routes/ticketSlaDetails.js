@@ -1,0 +1,4 @@
+const router=require('express').Router();const {auth}=require('../middleware');const {requireTicketAccess}=require('../ticketAccess');
+function describeSla(ticket,now=Date.now()){const due=ticket.due_at?Date.parse(ticket.due_at):NaN;const terminal=['Resolved','Closed'].includes(ticket.status);const valid=Number.isFinite(due);return {dueAt:valid?new Date(due).toISOString():null,tracked:valid,overdue:valid&&!terminal&&due<now,remainingMs:valid&&!terminal?Math.max(0,due-now):null,completed:terminal};}
+router.get('/tickets/:id/sla-details',auth,requireTicketAccess,(req,res)=>res.json(describeSla(req.ticket)));
+module.exports=router;module.exports.describeSla=describeSla;
