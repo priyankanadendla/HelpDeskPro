@@ -176,3 +176,24 @@ test('date range and category report reject invalid dates and summarize costs', 
   assert.equal(report.cost.difference, 10);
   assert.equal(report.categories[0].category, 'Network');
 });
+
+const sla = require('../src/serviceCatalog/sla');
+
+test('service calendar skips weekends and respects configured working hours', () => {
+  const due = sla.calculateServiceDueAt('2026-12-25T10:00:00', 8);
+  const date = new Date(due);
+  assert.equal(date.getDay(), 1);
+  assert.equal(date.getHours(), 10);
+});
+
+test('business-minute calculation excludes non-working days and out-of-hours time', () => {
+  const minutes = sla.businessMinutesRemaining('2026-12-25T08:00:00', '2026-12-28T10:00:00');
+  assert.equal(minutes, 60);
+});
+
+test('SLA pause adjustment extends the target by recorded pause time', () => {
+  const adjusted = sla.adjustedTargetAt('2026-12-28T12:00:00Z', [
+    { startedAt: '2026-12-28T10:00:00Z', endedAt: '2026-12-28T11:30:00Z' }
+  ]);
+  assert.equal(adjusted, '2026-12-28T13:30:00.000Z');
+});
