@@ -53,6 +53,7 @@ app.use('/api', require('./src/routes/knowledgeAnalytics'));
 app.use('/api', require('./src/routes/ticketSlaDetails'));
 app.use('/api', require('./src/routes/auditFilters'));
 app.use('/api', require('./src/routes/serviceMetrics'));
+app.use('/api', require('./src/routes/agentAvailability'));
 app.use('/api', require('./src/routes/ticketTemplates'));
 
 app.use((err, req, res, next) => {
