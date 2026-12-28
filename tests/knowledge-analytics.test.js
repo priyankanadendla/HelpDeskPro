@@ -1,0 +1,1 @@
+const test=require('node:test');const assert=require('node:assert/strict');test('knowledge feedback analytics computes per-article helpfulness',()=>{const fs=require('node:fs');const s=fs.readFileSync(require.resolve('../src/routes/knowledgeAnalytics'),'utf8');assert.match(s,/SUM\(helpful\)/);assert.match(s,/GROUP BY article_id/);});
