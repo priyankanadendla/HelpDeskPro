@@ -5,6 +5,7 @@ const cors = require('cors');
 const path = require('path');
 const { loadConfig } = require('./src/config');
 const { securityHeaders, createCorsOptions } = require('./src/security');
+const { requestLogger } = require('./src/requestLogger');
 
 const config = loadConfig();
 require('./src/database');
@@ -14,6 +15,7 @@ const appRoutes = require('./src/routes/app');
 const app = express();
 
 app.disable('x-powered-by');
+app.use(requestLogger());
 app.use(securityHeaders);
 app.use(cors(createCorsOptions(config.allowedOrigins)));
 app.use(express.json({ limit: config.jsonLimit }));
@@ -23,7 +25,8 @@ app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
     app: 'HelpDesk Pro API',
-    environment: config.environment
+    environment: config.environment,
+    requestId: req.requestId
   });
 });
 
@@ -32,9 +35,13 @@ app.use('/api', appRoutes);
 
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
-  console.error('[http] Unhandled request error', err);
+  console.error('[http] Unhandled request error', {
+    requestId: req.requestId,
+    message: err.message
+  });
   res.status(err.status || 500).json({
-    error: err.status && err.status < 500 ? err.message : 'Unexpected server error.'
+    error: err.status && err.status < 500 ? err.message : 'Unexpected server error.',
+    requestId: req.requestId
   });
 });
 
