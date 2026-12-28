@@ -6,6 +6,7 @@ const { createRateLimiter } = require('../rateLimit');
 const { validateRegistration, validateLogin } = require('../validation');
 const { issueToken } = require('../tokenService');
 const { validateProfile } = require('../profileValidation');
+const { validatePasswordChange } = require('../passwordPolicy');
 
 const authLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20 });
 
@@ -59,6 +60,15 @@ router.post('/login', authLimiter, (req, res) => {
 });
 
 router.get('/me', auth, (req, res) => res.json({ user: req.user }));
+
+router.post('/password', auth, (req, res) => {
+  const validation = validatePasswordChange(req.body);
+  if (!validation.valid) return res.status(400).json({ error: 'Please correct the password fields.', details: validation.errors });
+  const account = db.prepare('SELECT password FROM users WHERE id = ?').get(req.user.id);
+  if (!bcrypt.compareSync(validation.value.currentPassword, account.password)) return res.status(400).json({ error: 'Current password is incorrect.' });
+  db.prepare('UPDATE users SET password = ? WHERE id = ?').run(bcrypt.hashSync(validation.value.newPassword, 12), req.user.id);
+  return res.json({ message: 'Password updated. Please sign in again on other devices.' });
+});
 
 router.patch('/profile', auth, (req, res) => {
   const validation = validateProfile(req.body);
