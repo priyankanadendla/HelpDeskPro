@@ -1,0 +1,1 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {validArticle}=require('../src/routes/knowledgeBookmarks');test('bookmark ids must refer to a published knowledge article',()=>{assert.equal(validArticle('non-existent-article'),false);assert.equal(validArticle(''),false);});
