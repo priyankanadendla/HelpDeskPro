@@ -1,0 +1,1 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {parseWatchAction}=require('../src/routes/ticketWatchers');test('watch ids must be positive safe integers',()=>{assert.equal(parseWatchAction('8'),8);assert.equal(parseWatchAction('0'),null);assert.equal(parseWatchAction('1.5'),null);});
