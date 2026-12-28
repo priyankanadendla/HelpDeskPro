@@ -329,4 +329,21 @@ router.get('/admin/summary', auth, support, (req, res) => {
   });
 });
 
+
+router.get('/support/triage', auth, support, (req, res) => {
+  const { rankTickets } = require('../ticketTriage');
+  const limitValue = Number.parseInt(req.query.limit, 10);
+  const limit = Number.isInteger(limitValue) ? Math.min(Math.max(limitValue, 1), 100) : 50;
+  const tickets = db.prepare(`
+    SELECT t.id, t.title, t.description, t.category, t.priority, t.status,
+           t.assigned_to, t.created_at, t.updated_at, t.due_at,
+           u.name AS requester
+    FROM tickets t JOIN users u ON u.id = t.user_id
+    WHERE t.status NOT IN ('Resolved', 'Closed')
+    ORDER BY t.updated_at ASC, t.id ASC
+    LIMIT 500
+  `).all();
+  return res.json({ items: rankTickets(tickets).slice(0, limit) });
+});
+
 module.exports = router;
