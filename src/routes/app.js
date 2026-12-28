@@ -35,6 +35,28 @@ router.get('/tickets/mine', auth, (req, res) => {
   return res.json({ items, pagination: paginationMetadata(total, page, limit) });
 });
 
+
+router.get('/tickets/search', auth, (req, res) => {
+  const { parseTicketSearch } = require('../ticketSearch');
+  const parsed = parseTicketSearch(req.query, req.user.role);
+  if (!parsed.valid) return res.status(400).json({ error: 'Invalid ticket filters.', details: parsed.errors });
+  const { q, status, priority, category, assignedTo } = parsed.filters;
+  const supportUser = ['admin', 'agent'].includes(req.user.role);
+  const conditions = [];
+  const params = [];
+  if (!supportUser) { conditions.push('t.user_id = ?'); params.push(req.user.id); }
+  if (q) { conditions.push("(t.title LIKE ? ESCAPE '\\' OR t.description LIKE ? ESCAPE '\\')"); params.push(`%${q}%`, `%${q}%`); }
+  if (status) { conditions.push('t.status = ?'); params.push(status); }
+  if (priority) { conditions.push('t.priority = ?'); params.push(priority); }
+  if (category) { conditions.push('t.category = ?'); params.push(category); }
+  if (assignedTo) { conditions.push('t.assigned_to = ?'); params.push(assignedTo); }
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+  const total = db.prepare(`SELECT COUNT(*) AS count FROM tickets t ${where}`).get(...params).count;
+  const { page, limit, offset } = parsed.pagination;
+  const items = db.prepare(`SELECT t.* ${supportUser ? ', u.name AS requester, u.email' : ''} FROM tickets t ${supportUser ? 'JOIN users u ON u.id = t.user_id' : ''} ${where} ORDER BY t.updated_at DESC, t.id DESC LIMIT ? OFFSET ?`).all(...params, limit, offset);
+  return res.json({ items, pagination: paginationMetadata(total, page, limit) });
+});
+
 router.get('/tickets', auth, support, (req, res) => {
   const { page, limit, offset } = parsePagination(req.query);
   const total = db.prepare('SELECT COUNT(*) AS count FROM tickets').get().count;
