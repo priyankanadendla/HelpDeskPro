@@ -1,0 +1,3 @@
+const router=require('express').Router();const db=require('../database');const {auth,support}=require('../middleware');
+router.get('/support/workload',auth,support,(req,res)=>{const items=db.prepare(`SELECT u.id,u.name,u.email,COUNT(t.id) AS assigned_total,SUM(CASE WHEN t.status IN ('Open','In Progress','Waiting') THEN 1 ELSE 0 END) AS active,SUM(CASE WHEN t.due_at IS NOT NULL AND julianday(t.due_at)<julianday('now') AND t.status NOT IN ('Resolved','Closed') THEN 1 ELSE 0 END) AS overdue FROM users u LEFT JOIN tickets t ON t.assigned_to=u.email WHERE u.role IN ('agent','admin') GROUP BY u.id,u.name,u.email ORDER BY active DESC,u.name ASC`).all();return res.json({items});});
+module.exports=router;
