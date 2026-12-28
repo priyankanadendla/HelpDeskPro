@@ -29,6 +29,13 @@ function auth(req, res, next) {
   }
 }
 
+function support(req, res, next) {
+  if (!['admin', 'agent'].includes(req.user?.role)) {
+    return res.status(403).json({ error: 'Support team access required.' });
+  }
+  return next();
+}
+
 function admin(req, res, next) {
   if (req.user?.role !== 'admin') {
     return res.status(403).json({ error: 'Admin access required.' });
@@ -36,4 +43,4 @@ function admin(req, res, next) {
   return next();
 }
 
-module.exports = { auth, admin };
+module.exports = { auth, admin, support };

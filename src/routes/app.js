@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const db = require('../database');
-const { auth, admin } = require('../middleware');
+const { auth, admin, support } = require('../middleware');
 const { parseTicketId, requireTicketAccess } = require('../ticketAccess');
 const { parsePagination, paginationMetadata } = require('../pagination');
 const {
@@ -34,7 +34,7 @@ router.get('/tickets/mine', auth, (req, res) => {
   return res.json({ items, pagination: paginationMetadata(total, page, limit) });
 });
 
-router.get('/tickets', auth, admin, (req, res) => {
+router.get('/tickets', auth, support, (req, res) => {
   const { page, limit, offset } = parsePagination(req.query);
   const total = db.prepare('SELECT COUNT(*) AS count FROM tickets').get().count;
   const items = db.prepare(
@@ -43,7 +43,7 @@ router.get('/tickets', auth, admin, (req, res) => {
   return res.json({ items, pagination: paginationMetadata(total, page, limit) });
 });
 
-router.patch('/tickets/:id', auth, admin, (req, res) => {
+router.patch('/tickets/:id', auth, support, (req, res) => {
   const id = parseTicketId(req.params.id);
   if (!id) return res.status(400).json({ error: 'Ticket ID must be a positive integer.' });
 
@@ -57,6 +57,11 @@ router.patch('/tickets/:id', auth, admin, (req, res) => {
 
   const existing = db.prepare('SELECT * FROM tickets WHERE id = ?').get(id);
   if (!existing) return res.status(404).json({ error: 'Ticket not found.' });
+
+  if (Object.hasOwn(validation.value, 'assigned_to') && validation.value.assigned_to) {
+    const assignee = db.prepare("SELECT id FROM users WHERE email = ? AND role IN ('agent', 'admin')").get(validation.value.assigned_to);
+    if (!assignee) return res.status(400).json({ error: 'Assignee must be an active support team member email.' });
+  }
 
   const next = { ...existing, ...validation.value };
   const changes = ['status', 'priority', 'assigned_to']
@@ -117,7 +122,29 @@ router.get('/tickets/:id/comments', auth, requireTicketAccess, (req, res) => {
   return res.json(comments);
 });
 
-router.get('/admin/summary', auth, admin, (req, res) => {
+router.get('/support/agents', auth, support, (req, res) => {
+  const agents = db.prepare("SELECT id, name, email, role FROM users WHERE role IN ('agent', 'admin') ORDER BY name").all();
+  return res.json(agents);
+});
+
+router.get('/admin/users', auth, admin, (req, res) => {
+  const users = db.prepare('SELECT id, name, email, role, created_at FROM users ORDER BY created_at DESC').all();
+  return res.json(users);
+});
+
+router.patch('/admin/users/:id/role', auth, admin, (req, res) => {
+  const id = parseTicketId(req.params.id);
+  if (!id) return res.status(400).json({ error: 'User ID must be a positive integer.' });
+  const role = req.body.role;
+  if (!['user', 'agent'].includes(role)) {
+    return res.status(400).json({ error: 'Role must be user or agent.' });
+  }
+  const result = db.prepare("UPDATE users SET role = ? WHERE id = ? AND role != 'admin'").run(role, id);
+  if (!result.changes) return res.status(404).json({ error: 'User not found or protected administrator account.' });
+  return res.json(db.prepare('SELECT id, name, email, role FROM users WHERE id = ?').get(id));
+});
+
+router.get('/admin/summary', auth, support, (req, res) => {
   const total = db.prepare('SELECT COUNT(*) AS count FROM tickets').get().count;
   const counts = db.prepare(
     'SELECT status, COUNT(*) AS count FROM tickets GROUP BY status'
