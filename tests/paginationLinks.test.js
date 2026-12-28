@@ -1,0 +1,3 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {buildPaginationLinks}=require('../src/paginationLinks');
+test('preserves query parameters and encodes cursors',()=>{const r=buildPaginationLinks({baseUrl:'https://api.test/tickets?status=open',cursor:'a b',nextCursor:'next',limit:10});assert.match(r.self,/status=open/);assert.match(r.self,/cursor=a\+b/);assert.match(r.next,/limit=10/);assert.equal(r.previous,null);});
+test('rejects malformed URLs',()=>assert.throws(()=>buildPaginationLinks({baseUrl:'not a url'})));
