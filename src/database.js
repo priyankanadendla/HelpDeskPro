@@ -54,6 +54,12 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_tickets_user_updated
     ON tickets(user_id, updated_at DESC, id DESC);
+  CREATE INDEX IF NOT EXISTS idx_tickets_status_updated
+    ON tickets(status, updated_at DESC, id DESC);
+  CREATE INDEX IF NOT EXISTS idx_tickets_priority_updated
+    ON tickets(priority, updated_at DESC, id DESC);
+  CREATE INDEX IF NOT EXISTS idx_tickets_assignee_updated
+    ON tickets(assigned_to, updated_at DESC, id DESC);
   CREATE INDEX IF NOT EXISTS idx_comments_ticket_created
     ON comments(ticket_id, created_at, id);
   CREATE INDEX IF NOT EXISTS idx_ticket_events_ticket_created
