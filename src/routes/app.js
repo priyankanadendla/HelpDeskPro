@@ -59,9 +59,23 @@ router.patch('/tickets/:id', auth, admin, (req, res) => {
   if (!existing) return res.status(404).json({ error: 'Ticket not found.' });
 
   const next = { ...existing, ...validation.value };
-  db.prepare(
-    'UPDATE tickets SET status = ?, priority = ?, assigned_to = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
-  ).run(next.status, next.priority, next.assigned_to, id);
+  const changes = ['status', 'priority', 'assigned_to']
+    .filter((field) => next[field] !== existing[field])
+    .map((field) => ({ field, previous: existing[field], current: next[field] }));
+
+  const saveChanges = db.transaction(() => {
+    db.prepare(
+      'UPDATE tickets SET status = ?, priority = ?, assigned_to = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
+    ).run(next.status, next.priority, next.assigned_to, id);
+
+    const insertEvent = db.prepare(
+      'INSERT INTO ticket_events(ticket_id, actor_id, event_type, old_value, new_value) VALUES(?, ?, ?, ?, ?)'
+    );
+    for (const change of changes) {
+      insertEvent.run(id, req.user.id, change.field, String(change.previous ?? ''), String(change.current ?? ''));
+    }
+  });
+  saveChanges();
 
   return res.json(db.prepare('SELECT * FROM tickets WHERE id = ?').get(id));
 });
@@ -85,6 +99,13 @@ router.post('/tickets/:id/comments', auth, requireTicketAccess, (req, res) => {
     'SELECT c.*, u.name FROM comments c JOIN users u ON u.id = c.user_id WHERE c.id = ?'
   ).get(result.lastInsertRowid);
   return res.status(201).json(comment);
+});
+
+router.get('/tickets/:id/events', auth, requireTicketAccess, (req, res) => {
+  const events = db.prepare(
+    'SELECT e.*, u.name AS actor_name FROM ticket_events e JOIN users u ON u.id = e.actor_id WHERE e.ticket_id = ? ORDER BY e.created_at DESC, e.id DESC'
+  ).all(req.ticket.id);
+  return res.json(events);
 });
 
 router.get('/tickets/:id/comments', auth, requireTicketAccess, (req, res) => {
