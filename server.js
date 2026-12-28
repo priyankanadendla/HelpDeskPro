@@ -56,6 +56,7 @@ app.use('/api', require('./src/routes/serviceMetrics'));
 app.use('/api', require('./src/routes/relatedTickets'));
 app.use('/api', require('./src/routes/contactPreferences'));
 app.use('/api', require('./src/routes/ticketEscalations'));
+app.use('/api', require('./src/routes/shiftHandoff'));
 app.use('/api', require('./src/routes/knowledgeSearchInsights'));
 app.use('/api', require('./src/routes/knowledgeBookmarks'));
 app.use('/api', require('./src/routes/ticketTimeEntries'));
