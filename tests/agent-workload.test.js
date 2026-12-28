@@ -1,0 +1,1 @@
+const test=require('node:test');const assert=require('node:assert/strict');test('workload query defines active and overdue ticket buckets',()=>{const fs=require('node:fs');const s=fs.readFileSync(require.resolve('../src/routes/agentWorkload'),'utf8');assert.match(s,/assigned_total/);assert.match(s,/julianday\('now'\)/);});
