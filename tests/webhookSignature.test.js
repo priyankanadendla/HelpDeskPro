@@ -1,0 +1,3 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {createWebhookSignature,verifyWebhookSignature}=require('../src/webhookSignature');
+test('verifies matching payload and secret',()=>{const sig=createWebhookSignature('ticket.updated','test-secret');assert.equal(verifyWebhookSignature('ticket.updated',sig,'test-secret'),true);});
+test('rejects altered payload, secret and malformed signature',()=>{const sig=createWebhookSignature('ticket.updated','test-secret');assert.equal(verifyWebhookSignature('ticket.deleted',sig,'test-secret'),false);assert.equal(verifyWebhookSignature('ticket.updated','bad','test-secret'),false);});
