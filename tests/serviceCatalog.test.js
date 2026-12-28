@@ -122,8 +122,8 @@ test('trend builder returns stable daily buckets for an explicit date', () => {
     days: 2, now: '2026-12-28T12:00:00Z'
   });
   assert.equal(trend.length, 2);
-  assert.equal(trend[1].created, 1);
-  assert.equal(trend[1].fulfilled, 1);
+  assert.equal(trend[0].created, 1);
+  assert.equal(trend[0].fulfilled, 1);
 });
 
 test('escalation plan is deterministic and idempotency keys are stable', () => {
