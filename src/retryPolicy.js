@@ -1,0 +1,4 @@
+'use strict';
+function calculateDelay(attempt,options={}){const base=options.baseMs??250,max=options.maxMs??10000,factor=options.factor??2;if(!Number.isInteger(attempt)||attempt<0)throw new RangeError('Attempt must be non-negative.');if(![base,max,factor].every(Number.isFinite)||base<0||max<base||factor<1)throw new RangeError('Invalid retry policy.');return Math.min(max,base*(factor**attempt));}
+function shouldRetry(error,attempt,options={}){const max=options.maxAttempts??3;if(!Number.isInteger(max)||max<0)throw new RangeError('maxAttempts must be non-negative.');if(attempt>=max||!error)return false;return (options.retryableStatuses||[408,429,500,502,503,504]).includes(error.status)||['ECONNRESET','ETIMEDOUT'].includes(error.code);}
+module.exports={calculateDelay,shouldRetry};
