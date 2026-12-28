@@ -8,7 +8,8 @@ const { securityHeaders, createCorsOptions } = require('./src/security');
 const { requestLogger } = require('./src/requestLogger');
 
 const config = loadConfig();
-require('./src/database');
+const db = require('./src/database');
+const { checkDatabaseReady } = require('./src/readiness');
 
 const authRoutes = require('./src/routes/auth');
 const appRoutes = require('./src/routes/app');
@@ -20,6 +21,11 @@ app.use(securityHeaders);
 app.use(cors(createCorsOptions(config.allowedOrigins)));
 app.use(express.json({ limit: config.jsonLimit }));
 app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/api/ready', (req, res) => {
+  const result = checkDatabaseReady(db);
+  return res.status(result.ready ? 200 : 503).json({ status: result.ready ? 'ready' : 'unavailable', requestId: req.requestId });
+});
 
 app.get('/api/health', (req, res) => {
   res.json({
