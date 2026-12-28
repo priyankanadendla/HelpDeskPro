@@ -1,0 +1,1 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {normalizeAvailability}=require('../src/routes/agentAvailability');test('availability accepts only supported states',()=>{assert.deepEqual(normalizeAvailability({status:'busy',note:'On a call'}),{status:'busy',note:'On a call'});assert.equal(normalizeAvailability({status:'working'}),null);});
