@@ -38,6 +38,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api', appRoutes);
+app.use('/api', require('./src/routes/notificationPreferences'));
 app.use('/api', require('./src/routes/knowledgeFeedback'));
 
 app.use((err, req, res, next) => {
