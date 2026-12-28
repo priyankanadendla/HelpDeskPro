@@ -1,0 +1,3 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {canTransition,transitionTicket}=require('../src/ticketTransitions');
+test('allows valid transition without mutating original',()=>{const t={id:1,status:'Open'},r=transitionTicket(t,'In Progress',{now:'2026-01-01T00:00:00Z'});assert.equal(r.valid,true);assert.equal(r.ticket.status,'In Progress');assert.equal(t.status,'Open');});
+test('blocks invalid transitions and requires resolution notes',()=>{assert.equal(canTransition('Closed','Resolved'),false);assert.equal(transitionTicket({status:'In Progress'},'Resolved',{requireResolutionNote:true}).reason,'resolution_note_required');});
