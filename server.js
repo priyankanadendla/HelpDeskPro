@@ -4,16 +4,18 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const { loadConfig } = require('./src/config');
+const { securityHeaders, createCorsOptions } = require('./src/security');
 
 const config = loadConfig();
-const db = require('./src/database');
+require('./src/database');
+
 const authRoutes = require('./src/routes/auth');
 const appRoutes = require('./src/routes/app');
-
 const app = express();
 
 app.disable('x-powered-by');
-app.use(cors());
+app.use(securityHeaders);
+app.use(cors(createCorsOptions(config.allowedOrigins)));
 app.use(express.json({ limit: config.jsonLimit }));
 app.use(express.static(path.join(__dirname, 'public')));
 
