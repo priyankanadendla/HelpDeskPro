@@ -1,0 +1,5 @@
+'use strict';
+function isWorkingDay(value,holidays=[],workingDays=[1,2,3,4,5]){const d=value instanceof Date?value:new Date(value);if(!Number.isFinite(d.getTime()))throw new TypeError('Valid date required.');return workingDays.includes(d.getDay())&&!new Set(holidays).has(d.toISOString().slice(0,10));}
+function nextWorkingDay(value,options={}){const d=new Date(value);if(!Number.isFinite(d.getTime()))throw new TypeError('Valid date required.');for(let i=0;i<370;i++){if(isWorkingDay(d,options.holidays||[],options.workingDays||[1,2,3,4,5]))return d;d.setDate(d.getDate()+1);d.setHours(0,0,0,0);}throw new RangeError('No working day found within one year.');}
+function addWorkingDays(value,count,options={}){if(!Number.isInteger(count)||count<0)throw new RangeError('Count must be non-negative.');let d=nextWorkingDay(value,options);for(let i=0;i<count;){d.setDate(d.getDate()+1);if(isWorkingDay(d,options.holidays||[],options.workingDays||[1,2,3,4,5]))i++;}return d;}
+module.exports={isWorkingDay,nextWorkingDay,addWorkingDays};
