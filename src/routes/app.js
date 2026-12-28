@@ -5,6 +5,7 @@ const { parseTicketId, requireTicketAccess } = require('../ticketAccess');
 const { parsePagination, paginationMetadata } = require('../pagination');
 const { calculateDueAt } = require('../sla');
 const { createNotification } = require('../notifications');
+const { canManageComment } = require('../commentPolicy');
 const { resolveUpdatedDueAt } = require('../ticketSla');
 const { canTransitionStatus } = require('../ticketWorkflow');
 const {
@@ -173,6 +174,28 @@ router.patch('/notifications/:id/read', auth, (req, res) => {
   if (!id) return res.status(400).json({ error: 'Notification ID must be a positive integer.' });
   const result = db.prepare('UPDATE notifications SET read_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?').run(id, req.user.id);
   if (!result.changes) return res.status(404).json({ error: 'Notification not found.' });
+  return res.json({ success: true });
+});
+
+router.patch('/tickets/:id/comments/:commentId', auth, requireTicketAccess, (req, res) => {
+  const commentId = parseTicketId(req.params.commentId);
+  if (!commentId) return res.status(400).json({ error: 'Comment ID must be a positive integer.' });
+  const comment = db.prepare('SELECT * FROM comments WHERE id = ? AND ticket_id = ?').get(commentId, req.ticket.id);
+  if (!comment) return res.status(404).json({ error: 'Comment not found.' });
+  if (!canManageComment(req.user, comment)) return res.status(403).json({ error: 'You cannot edit this comment.' });
+  const body = typeof req.body.body === 'string' ? req.body.body.trim() : '';
+  if (!body || body.length > 3000) return res.status(400).json({ error: 'Comment must contain between 1 and 3000 characters.' });
+  db.prepare('UPDATE comments SET body = ? WHERE id = ?').run(body, commentId);
+  return res.json(db.prepare('SELECT c.*, u.name FROM comments c JOIN users u ON u.id = c.user_id WHERE c.id = ?').get(commentId));
+});
+
+router.delete('/tickets/:id/comments/:commentId', auth, requireTicketAccess, (req, res) => {
+  const commentId = parseTicketId(req.params.commentId);
+  if (!commentId) return res.status(400).json({ error: 'Comment ID must be a positive integer.' });
+  const comment = db.prepare('SELECT * FROM comments WHERE id = ? AND ticket_id = ?').get(commentId, req.ticket.id);
+  if (!comment) return res.status(404).json({ error: 'Comment not found.' });
+  if (!canManageComment(req.user, comment)) return res.status(403).json({ error: 'You cannot delete this comment.' });
+  db.prepare('DELETE FROM comments WHERE id = ?').run(commentId);
   return res.json({ success: true });
 });
 
