@@ -1,0 +1,4 @@
+const {createHmac,timingSafeEqual}=require('node:crypto');
+function createWebhookSignature(payload,secret){if(secret==null||String(secret).length===0)throw new TypeError('Webhook secret is required.');return createHmac('sha256',String(secret)).update(Buffer.isBuffer(payload)?payload:String(payload)).digest('hex');}
+function verifyWebhookSignature(payload,signature,secret){if(typeof signature!=='string'||!/^[a-f0-9]{64}$/i.test(signature))return false;try{const expected=Buffer.from(createWebhookSignature(payload,secret),'hex'),supplied=Buffer.from(signature,'hex');return expected.length===supplied.length&&timingSafeEqual(expected,supplied);}catch{return false;}}
+module.exports={createWebhookSignature,verifyWebhookSignature};
