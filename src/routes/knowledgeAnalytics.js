@@ -1,0 +1,3 @@
+const router=require('express').Router();const db=require('../database');const {auth,support}=require('../middleware');
+router.get('/support/knowledge/feedback',auth,support,(req,res)=>{const items=db.prepare(`SELECT article_id,COUNT(*) AS responses,SUM(helpful) AS helpful,ROUND(100.0*SUM(helpful)/COUNT(*),1) AS helpful_percent FROM article_feedback GROUP BY article_id ORDER BY responses DESC,article_id ASC`).all();const totals=db.prepare('SELECT COUNT(*) AS responses,COALESCE(SUM(helpful),0) AS helpful FROM article_feedback').get();return res.json({totals,items});});
+module.exports=router;
