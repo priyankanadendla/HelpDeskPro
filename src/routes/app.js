@@ -3,6 +3,7 @@ const db = require('../database');
 const { auth, admin, support } = require('../middleware');
 const { parseTicketId, requireTicketAccess } = require('../ticketAccess');
 const { parsePagination, paginationMetadata } = require('../pagination');
+const { calculateDueAt } = require('../sla');
 const {
   validateTicketInput,
   validateTicketUpdate
@@ -171,6 +172,7 @@ router.get('/admin/analytics', auth, support, (req, res) => {
 });
 
 router.get('/admin/summary', auth, support, (req, res) => {
+  const overdue = db.prepare("SELECT COUNT(*) AS count FROM tickets WHERE due_at IS NOT NULL AND julianday(due_at) < julianday('now') AND status NOT IN ('Resolved', 'Closed')").get().count;
   const total = db.prepare('SELECT COUNT(*) AS count FROM tickets').get().count;
   const counts = db.prepare(
     'SELECT status, COUNT(*) AS count FROM tickets GROUP BY status'
