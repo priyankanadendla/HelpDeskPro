@@ -1,0 +1,1 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {normalizeNote}=require('../src/routes/internalNotes');test('internal notes are trimmed and bounded',()=>{assert.equal(normalizeNote('  private note '),'private note');assert.equal(normalizeNote(' '),null);assert.equal(normalizeNote('x'.repeat(3001)),null);});
