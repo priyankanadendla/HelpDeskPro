@@ -199,6 +199,14 @@ router.delete('/tickets/:id/comments/:commentId', auth, requireTicketAccess, (re
   return res.json({ success: true });
 });
 
+router.get('/knowledge/articles', auth, (req, res) => {
+  const { searchArticles } = require('../knowledgeBase');
+  const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  const category = typeof req.query.category === 'string' ? req.query.category.trim() : '';
+  if (q.length > 100 || category.length > 40) return res.status(400).json({ error: 'Knowledge search filters are too long.' });
+  return res.json({ items: searchArticles({ q, category }) });
+});
+
 router.get('/support/canned-responses', auth, support, (req, res) => {
   const { listCannedResponses } = require('../cannedResponses');
   return res.json({ items: listCannedResponses(req.query.category) });
