@@ -1,0 +1,3 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {bucketTicketAge,summarizeAging}=require('../src/ticketAging');
+test('buckets ages and aggregates counts',()=>{const now='2026-01-10T00:00:00Z';assert.equal(bucketTicketAge('2026-01-08T00:00:00Z',now).bucket,'1_to_3_days');const r=summarizeAging([{createdAt:'2026-01-09T12:00:00Z'},{createdAt:'2026-01-01T00:00:00Z'}],now);assert.equal(r.counts.under_1_day,1);assert.equal(r.counts.over_7_days,1);});
+test('rejects invalid or future dates',()=>{assert.throws(()=>bucketTicketAge('invalid','2026-01-10'),RangeError);assert.throws(()=>bucketTicketAge('2026-01-11','2026-01-10'),RangeError);});
