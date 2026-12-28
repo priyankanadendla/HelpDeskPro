@@ -270,9 +270,22 @@ router.patch('/admin/users/:id/role', auth, admin, (req, res) => {
   if (!['user', 'agent'].includes(role)) {
     return res.status(400).json({ error: 'Role must be user or agent.' });
   }
-  const result = db.prepare("UPDATE users SET role = ? WHERE id = ? AND role != 'admin'").run(role, id);
-  if (!result.changes) return res.status(404).json({ error: 'User not found or protected administrator account.' });
+  const target = db.prepare('SELECT id, role FROM users WHERE id = ?').get(id);
+  if (!target || target.role === 'admin') return res.status(404).json({ error: 'User not found or protected administrator account.' });
+  const changeRole = db.transaction(() => {
+    db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, id);
+    db.prepare('INSERT INTO admin_audit_events(actor_id, target_user_id, action, old_value, new_value) VALUES(?, ?, ?, ?, ?)')
+      .run(req.user.id, id, 'user_role_changed', target.role, role);
+  });
+  changeRole();
   return res.json(db.prepare('SELECT id, name, email, role FROM users WHERE id = ?').get(id));
+});
+
+router.get('/admin/audit', auth, admin, (req, res) => {
+  const { page, limit, offset } = parsePagination(req.query);
+  const total = db.prepare('SELECT COUNT(*) AS count FROM admin_audit_events').get().count;
+  const items = db.prepare('SELECT e.*, a.name AS actor_name, t.name AS target_name, t.email AS target_email FROM admin_audit_events e JOIN users a ON a.id = e.actor_id JOIN users t ON t.id = e.target_user_id ORDER BY e.created_at DESC, e.id DESC LIMIT ? OFFSET ?').all(limit, offset);
+  return res.json({ items, pagination: paginationMetadata(total, page, limit) });
 });
 
 router.get('/admin/export/tickets.csv', auth, support, (req, res) => {

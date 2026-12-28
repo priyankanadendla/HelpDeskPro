@@ -78,6 +78,20 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_notifications_user_created
     ON notifications(user_id, created_at DESC, id DESC);
+
+  CREATE TABLE IF NOT EXISTS admin_audit_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor_id INTEGER NOT NULL,
+    target_user_id INTEGER NOT NULL,
+    action TEXT NOT NULL,
+    old_value TEXT,
+    new_value TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(actor_id) REFERENCES users(id),
+    FOREIGN KEY(target_user_id) REFERENCES users(id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_admin_audit_created
+    ON admin_audit_events(created_at DESC, id DESC);
 `);
 
 const ticketColumns = db.prepare('PRAGMA table_info(tickets)').all();
