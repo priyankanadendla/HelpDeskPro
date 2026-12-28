@@ -46,8 +46,10 @@ function deriveStatusAfterApproval(approvals) {
 
 function submitRequest(request, approvals, actorId, now = new Date().toISOString()) {
   if (!request || request.status !== 'Draft') return { valid: false, reason: 'request_not_draft' };
+  const submitted = transitionRequest(request, 'Submitted', { actorId, now });
+  if (!submitted.valid) return submitted;
   const target = approvals && approvals.length ? 'Awaiting Approval' : 'Approved';
-  const changed = transitionRequest(request, target, { actorId, now });
+  const changed = transitionRequest(submitted.request, target, { actorId, now });
   if (!changed.valid) return changed;
   return { valid: true, request: changed.request, approvals: approvals || [], status: target };
 }
