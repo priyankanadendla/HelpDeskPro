@@ -1,0 +1,7 @@
+node_modules/
+.env
+*.db
+
+helpdeskpro.db
+helpdeskpro.db-shm
+helpdeskpro.db-wal
