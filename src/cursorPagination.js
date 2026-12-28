@@ -1,0 +1,5 @@
+'use strict';
+function encodeCursor(value){if(!value||typeof value!=='object'||Array.isArray(value))throw new TypeError('Cursor payload must be an object.');return Buffer.from(JSON.stringify(value),'utf8').toString('base64url');}
+function decodeCursor(value){if(typeof value!=='string'||!/^[A-Za-z0-9_-]+$/.test(value))throw new TypeError('Invalid cursor.');try{const result=JSON.parse(Buffer.from(value,'base64url').toString('utf8'));if(!result||typeof result!=='object'||Array.isArray(result))throw Error();return result;}catch{throw new TypeError('Invalid cursor.');}}
+function paginate(items,options={}){if(!Array.isArray(items))throw new TypeError('Items must be an array.');const limit=Math.min(100,Math.max(1,parseInt(options.limit,10)||20)),offset=Math.max(0,parseInt(options.offset,10)||0),data=items.slice(offset,offset+limit);return {data,total:items.length,limit,offset,hasMore:offset+data.length<items.length,nextOffset:offset+data.length};}
+module.exports={encodeCursor,decodeCursor,paginate};
