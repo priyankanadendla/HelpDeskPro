@@ -1,5 +1,5 @@
 function normalizeText(value) {
-  return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\\s+/).filter(Boolean);
+  return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean);
 }
 function similarity(left, right) {
   const a = new Set(normalizeText(left)), b = new Set(normalizeText(right));
@@ -11,7 +11,8 @@ function similarity(left, right) {
 }
 function findPossibleDuplicates(candidate, tickets = [], threshold = 0.35) {
   if (!candidate || !Array.isArray(tickets)) return [];
-  const limit = Math.max(0, Math.min(1, Number(threshold)));
+  const rawThreshold = Number(threshold);
+  const limit = Number.isFinite(rawThreshold) ? Math.max(0, Math.min(1, rawThreshold)) : 0.35;
   return tickets.map((ticket) => ({
     ticket,
     score: similarity(String(candidate.title || '') + ' ' + String(candidate.description || ''),
