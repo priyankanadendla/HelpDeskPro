@@ -81,7 +81,7 @@ function buildCatalogWhere(filters = {}, alias = 'c') {
   const params = [];
   if (filters.search) {
     const term = '%' + escapeLike(filters.search) + '%';
-    clauses.push('(' + alias + '.title LIKE ? ESCAPE \'\\\\\' OR ' + alias + '.description LIKE ? ESCAPE \'\\\\\')');
+    clauses.push('(' + alias + '.title LIKE ? OR ' + alias + '.description LIKE ?)');
     params.push(term, term);
   }
   if (filters.category) {
@@ -104,7 +104,7 @@ function buildRequestWhere(filters = {}, alias = 'r') {
   const params = [];
   if (filters.search) {
     const term = '%' + escapeLike(filters.search) + '%';
-    clauses.push('(' + alias + '.title LIKE ? ESCAPE \'\\\\\' OR ' + alias + '.description LIKE ? ESCAPE \'\\\\\')');
+    clauses.push('(' + alias + '.title LIKE ? OR ' + alias + '.description LIKE ?)');
     params.push(term, term);
   }
   for (const [key, column] of [['status', 'status'], ['category', 'category'], ['priority', 'priority']]) {
