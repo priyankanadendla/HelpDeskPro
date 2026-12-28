@@ -1,0 +1,1 @@
+const test=require('node:test');const assert=require('node:assert/strict');test('customer dashboard uses authenticated user scope',()=>{const fs=require('node:fs');const s=fs.readFileSync(require.resolve('../src/routes/customerDashboard'),'utf8');assert.match(s,/WHERE user_id=\?/);assert.match(s,/req\.user\.id/);assert.doesNotMatch(s,/SELECT \* FROM tickets/);});
