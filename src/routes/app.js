@@ -40,6 +40,40 @@ router.get('/tickets/mine', auth, (req, res) => {
 });
 
 
+router.patch('/tickets/bulk', auth, support, (req, res) => {
+  const { validateBulkTicketUpdate } = require('../bulkTicketValidation');
+  const validation = validateBulkTicketUpdate(req.body);
+  if (!validation.valid) return res.status(400).json({ error: 'Invalid bulk ticket update.', details: validation.errors });
+  const { ids, update } = validation.value;
+  if (Object.hasOwn(update, 'assigned_to') && update.assigned_to) {
+    const assignee = db.prepare("SELECT id FROM users WHERE email = ? AND role IN ('agent', 'admin')").get(update.assigned_to);
+    if (!assignee) return res.status(400).json({ error: 'Assignee must be an active support team member email.' });
+  }
+  const tickets = ids.map((id) => db.prepare('SELECT * FROM tickets WHERE id = ?').get(id));
+  if (tickets.some((ticket) => !ticket)) return res.status(404).json({ error: 'One or more tickets were not found; no changes were applied.' });
+  for (const ticket of tickets) {
+    if (update.status && !canTransitionStatus(ticket.status, update.status)) {
+      return res.status(409).json({ error: `Ticket #${ticket.id} cannot transition from ${ticket.status} to ${update.status}; no changes were applied.` });
+    }
+  }
+  const apply = db.transaction(() => {
+    for (const ticket of tickets) {
+      const next = { ...ticket, ...update };
+      const dueAt = resolveUpdatedDueAt(ticket, next.priority);
+      db.prepare('UPDATE tickets SET status = ?, priority = ?, assigned_to = ?, due_at = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+        .run(next.status, next.priority, next.assigned_to, dueAt, ticket.id);
+      for (const field of ['status', 'priority', 'assigned_to']) {
+        if (next[field] !== ticket[field]) {
+          db.prepare('INSERT INTO ticket_events(ticket_id, actor_id, event_type, old_value, new_value) VALUES(?, ?, ?, ?, ?)')
+            .run(ticket.id, req.user.id, field, String(ticket[field] ?? ''), String(next[field] ?? ''));
+        }
+      }
+    }
+  });
+  apply();
+  return res.json({ updated: tickets.length, ids });
+});
+
 router.get('/tickets/search', auth, (req, res) => {
   const { parseTicketSearch } = require('../ticketSearch');
   const parsed = parseTicketSearch(req.query, req.user.role);
