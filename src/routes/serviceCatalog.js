@@ -27,7 +27,7 @@ const {
 } = require('../serviceCatalog/query');
 const { summarize } = require('../serviceCatalog/analytics');
 const { getFormDefinition, validateCategoryAnswers } = require('../serviceCatalog/forms');
-const { calculateTargetAt } = require('../serviceCatalog/automation');
+const { calculateServiceDueAt } = require('../serviceCatalog/sla');
 
 function fail(res, status, error, details) {
   return res.status(status).json({ error, ...(details ? { details } : {}) });
@@ -126,7 +126,7 @@ router.post('/service-requests', (req, res) => {
   const form = validateCategoryAnswers(item.category, checked.value.answers);
   if (!form.valid) return fail(res, 400, 'Please complete the service-specific form.', form.errors);
   const title = buildRequestTitle(item, checked.value.title);
-  const targetAt = calculateTargetAt(new Date(), item.targetHours);
+  const targetAt = calculateServiceDueAt(new Date(), item.targetHours);
   const create = db.transaction(() => {
     const result = db.prepare(`
       INSERT INTO service_requests(catalog_item_id, requester_id, title, description, category, priority, status, estimated_cost, target_at)
