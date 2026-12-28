@@ -1,0 +1,5 @@
+'use strict';
+function groupCount(records,key){if(!Array.isArray(records))throw new TypeError('Records must be an array.');if(typeof key!=='string'||!key)throw new TypeError('Grouping field required.');return records.reduce((out,row)=>{const k=String(row?.[key]??'unknown');out[k]=(out[k]||0)+1;return out;},{});}
+function average(values){if(!Array.isArray(values))throw new TypeError('Values must be an array.');const xs=values.filter(x=>typeof x==='number'&&Number.isFinite(x));return xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:0;}
+function percentage(part,total){if(![part,total].every(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0))throw new TypeError('Inputs must be non-negative finite numbers.');return total?Math.round(part/total*10000)/100:0;}
+module.exports={groupCount,average,percentage};
