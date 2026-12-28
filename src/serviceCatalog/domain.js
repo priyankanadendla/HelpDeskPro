@@ -23,10 +23,10 @@ const transitions = Object.freeze({
 
 function cleanText(value, limit, field) {
   if (typeof value !== 'string') return { valid: false, error: field + ' must be text.' };
-  const normalized = value.normalize('NFKC').replace(/\\r\\n?/g, '\\n').trim();
+  const normalized = value.normalize('NFKC').replace(/\r\n?/g, '\n').trim();
   if (!normalized) return { valid: false, error: field + ' is required.' };
   if (normalized.length > limit) return { valid: false, error: field + ' must be ' + limit + ' characters or fewer.' };
-  if (/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/.test(normalized)) return { valid: false, error: field + ' contains unsupported control characters.' };
+  if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(normalized)) return { valid: false, error: field + ' contains unsupported control characters.' };
   return { valid: true, value: normalized };
 }
 
@@ -35,7 +35,7 @@ function cleanOptionalText(value, limit, field) {
   if (typeof value !== 'string') return { valid: false, error: field + ' must be text.' };
   const normalized = value.normalize('NFKC').trim();
   if (normalized.length > limit) return { valid: false, error: field + ' must be ' + limit + ' characters or fewer.' };
-  if (/[\\u0000-\\u001F]/.test(normalized)) return { valid: false, error: field + ' contains unsupported control characters.' };
+  if (/[\u0000-\u001F]/.test(normalized)) return { valid: false, error: field + ' contains unsupported control characters.' };
   return { valid: true, value: normalized };
 }
 
@@ -65,7 +65,7 @@ function normalizeTags(value) {
   const seen = new Set();
   for (const item of value) {
     if (typeof item !== 'string') return { valid: false, error: 'Every tag must be text.' };
-    const tag = item.normalize('NFKC').trim().replace(/\\s+/g, ' ');
+    const tag = item.normalize('NFKC').trim().replace(/\s+/g, ' ');
     if (!tag || tag.length > 30) return { valid: false, error: 'Tags must contain 1 to 30 characters.' };
     const key = tag.toLocaleLowerCase('en');
     if (!seen.has(key)) {
