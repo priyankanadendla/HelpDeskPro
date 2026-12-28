@@ -1,0 +1,3 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {summarizeWorklogs}=require('../src/worklogSummary');
+test('aggregates billable and agent minutes',()=>{const r=summarizeWorklogs([{minutes:30,billable:true,agentId:'a'},{minutes:15,agentId:'a'},{minutes:10,billable:true,agentId:'b'}]);assert.equal(r.totalMinutes,55);assert.equal(r.billableMinutes,40);assert.equal(r.byAgent.a,45);});
+test('rejects invalid minutes',()=>assert.throws(()=>summarizeWorklogs([{minutes:-1}]),TypeError));
