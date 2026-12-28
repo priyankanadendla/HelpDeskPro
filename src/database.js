@@ -64,6 +64,20 @@ db.exec(`
     ON comments(ticket_id, created_at, id);
   CREATE INDEX IF NOT EXISTS idx_ticket_events_ticket_created
     ON ticket_events(ticket_id, created_at DESC, id DESC);
+
+  CREATE TABLE IF NOT EXISTS notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    ticket_id INTEGER,
+    type TEXT NOT NULL,
+    message TEXT NOT NULL,
+    read_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY(ticket_id) REFERENCES tickets(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_notifications_user_created
+    ON notifications(user_id, created_at DESC, id DESC);
 `);
 
 const ticketColumns = db.prepare('PRAGMA table_info(tickets)').all();
