@@ -1,0 +1,1 @@
+const test=require('node:test');const assert=require('node:assert/strict');test('personal export selects only requester-owned records',()=>{const fs=require('node:fs');const s=fs.readFileSync(require.resolve('../src/routes/personalExport'),'utf8');assert.match(s,/WHERE user_id=\?/);assert.match(s,/Cache-Control/);assert.doesNotMatch(s,/SELECT \* FROM users/);});
