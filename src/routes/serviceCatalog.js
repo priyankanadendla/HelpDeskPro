@@ -26,6 +26,8 @@ const {
   pagination
 } = require('../serviceCatalog/query');
 const { summarize } = require('../serviceCatalog/analytics');
+const { getFormDefinition, validateCategoryAnswers } = require('../serviceCatalog/forms');
+const { calculateTargetAt } = require('../serviceCatalog/automation');
 
 function fail(res, status, error, details) {
   return res.status(status).json({ error, ...(details ? { details } : {}) });
@@ -61,6 +63,15 @@ router.get('/service-catalog', (req, res) => {
   const total = db.prepare('SELECT COUNT(*) AS count FROM service_catalog_items c ' + where).get(...params).count;
   const rows = db.prepare('SELECT c.* FROM service_catalog_items c ' + where + ' ORDER BY ' + parsed.orderBy + ' LIMIT ? OFFSET ?').all(...params, parsed.pagination.limit, parsed.pagination.offset);
   return res.json({ items: rows.map(catalogPayload), pagination: pagination(total, parsed.pagination.page, parsed.pagination.limit) });
+});
+
+router.get('/service-catalog/:id/form', (req, res) => {
+  const id = safeId(req.params.id);
+  if (!id.valid) return fail(res, 400, id.error);
+  const item = getCatalogItem(id.value);
+  if (!item) return fail(res, 404, 'Catalog item not found.');
+  if (!canViewCatalog(req.user, item)) return fail(res, 403, 'This catalog item is not available to your account.');
+  return res.json(getFormDefinition(item.category));
 });
 
 router.post('/admin/service-catalog', requireAuthAdmin, (req, res) => {
@@ -112,14 +123,16 @@ router.post('/service-requests', (req, res) => {
   const item = getCatalogItem(checked.value.catalogItemId);
   if (!item) return fail(res, 404, 'Catalog item not found.');
   if (!canSubmitRequest(req.user, item)) return fail(res, 403, 'This catalog item is not available to your account.');
+  const form = validateCategoryAnswers(item.category, checked.value.answers);
+  if (!form.valid) return fail(res, 400, 'Please complete the service-specific form.', form.errors);
   const title = buildRequestTitle(item, checked.value.title);
-  const targetAt = new Date(Date.now() + item.targetHours * 3600000).toISOString();
+  const targetAt = calculateTargetAt(new Date(), item.targetHours);
   const create = db.transaction(() => {
     const result = db.prepare(`
       INSERT INTO service_requests(catalog_item_id, requester_id, title, description, category, priority, status, estimated_cost, target_at)
       VALUES(?, ?, ?, ?, ?, ?, 'Draft', ?, ?)
     `).run(item.id, req.user.id, title, checked.value.description, item.category, checked.value.priority || item.defaultPriority, item.estimatedCost, targetAt);
-    saveAnswers(result.lastInsertRowid, checked.value.answers);
+    saveAnswers(result.lastInsertRowid, form.value);
     insertEvent(result.lastInsertRowid, req.user.id, 'created', '', 'Draft', 'Request created from service catalog.');
     return result.lastInsertRowid;
   });
