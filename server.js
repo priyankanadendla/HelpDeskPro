@@ -52,6 +52,7 @@ app.use('/api', require('./src/routes/reopenRequests'));
 app.use('/api', require('./src/routes/knowledgeAnalytics'));
 app.use('/api', require('./src/routes/ticketSlaDetails'));
 app.use('/api', require('./src/routes/auditFilters'));
+app.use('/api', require('./src/routes/serviceMetrics'));
 
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);

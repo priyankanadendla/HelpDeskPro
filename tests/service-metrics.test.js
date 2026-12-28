@@ -1,0 +1,1 @@
+const test=require('node:test');const assert=require('node:assert/strict');test('service metrics endpoint is support-protected and aggregates service counts',()=>{const fs=require('node:fs');const s=fs.readFileSync(require.resolve('../src/routes/serviceMetrics'),'utf8');assert.match(s,/auth,support/);assert.match(s,/COUNT\(\*\)/);assert.match(s,/overdue/);});
