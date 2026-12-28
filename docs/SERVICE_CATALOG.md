@@ -36,6 +36,7 @@ All endpoints require a valid bearer token.
 | GET | `/api/service-requests/:id/comments` | Requester or support |
 | POST | `/api/service-requests/:id/comments` | Requester or support |
 | GET | `/api/service-requests/:id/assignment-recommendations` | Support |
+| POST | `/api/service-requests/bulk/assign` | Support |
 | GET | `/api/admin/service-catalog/analytics` | Support |
 
 ## Request lifecycle
