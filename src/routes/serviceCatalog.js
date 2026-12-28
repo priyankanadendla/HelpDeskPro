@@ -27,6 +27,7 @@ const {
 } = require('../serviceCatalog/query');
 const { summarize } = require('../serviceCatalog/analytics');
 const { rankServiceAgents, recommendationSummary } = require('../serviceCatalog/assignment');
+const { validateBulkAssignment, planBulkAssignment } = require('../serviceCatalog/bulkOperations');
 const { getFormDefinition, validateCategoryAnswers } = require('../serviceCatalog/forms');
 const { calculateServiceDueAt } = require('../serviceCatalog/sla');
 
@@ -270,6 +271,30 @@ router.post('/service-requests/:id/comments', (req, res) => {
   return res.status(201).json(db.prepare('SELECT c.*, u.name AS author_name FROM service_request_comments c JOIN users u ON u.id=c.author_id WHERE c.id=?').get(result.lastInsertRowid));
 });
 
+
+
+router.post('/service-requests/bulk/assign', (req, res) => {
+  if (!isSupport(req.user)) return fail(res, 403, 'Support access is required.');
+  const checked = validateBulkAssignment(req.body);
+  if (!checked.valid) return fail(res, 400, 'Bulk assignment validation failed.', checked.errors);
+  if (checked.value.assigneeId !== null) {
+    const assignee = db.prepare("SELECT id FROM users WHERE id=? AND role IN ('agent','admin')").get(checked.value.assigneeId);
+    if (!assignee) return fail(res, 400, 'Assignee must be an active support team member.');
+  }
+  const placeholders = checked.value.requestIds.map(() => '?').join(',');
+  const rows = db.prepare("SELECT id, requester_id, title, status, assigned_to FROM service_requests WHERE id IN (" + placeholders + ")").all(...checked.value.requestIds);
+  if (rows.length !== checked.value.requestIds.length) return fail(res, 404, 'One or more service requests were not found; no assignments were changed.');
+  const plan = planBulkAssignment(rows.map((row) => ({ id: row.id, status: row.status, assignedTo: row.assigned_to })), checked.value.assigneeId);
+  if (!plan.valid) return fail(res, 409, 'Bulk assignment cannot be applied.', [plan.reason]);
+  const apply = db.transaction(() => {
+    for (const change of plan.changes) {
+      db.prepare('UPDATE service_requests SET assigned_to=?, updated_at=CURRENT_TIMESTAMP WHERE id=?').run(change.assigneeId, change.requestId);
+      insertEvent(change.requestId, req.user.id, 'assigned', change.previousAssigneeId, change.assigneeId, checked.value.note);
+    }
+  });
+  apply();
+  return res.json({ updated: plan.changes.length, requestIds: plan.changes.map((change) => change.requestId), assigneeId: checked.value.assigneeId });
+});
 
 router.get('/service-requests/:id/assignment-recommendations', (req, res) => {
   if (!isSupport(req.user)) return fail(res, 403, 'Support access is required.');
