@@ -46,6 +46,7 @@ app.use('/api', require('./src/routes/ticketRatings'));
 app.use('/api', require('./src/routes/ticketTags'));
 app.use('/api', require('./src/routes/agentWorkload'));
 app.use('/api', require('./src/routes/internalNotes'));
+app.use('/api', require('./src/routes/personalExport'));
 
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
