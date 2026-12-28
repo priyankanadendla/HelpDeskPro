@@ -1,15 +1,11 @@
 const router = require('express').Router();
 const db = require('../database');
 const { auth, admin } = require('../middleware');
+const { parseTicketId, requireTicketAccess } = require('../ticketAccess');
 const {
   validateTicketInput,
   validateTicketUpdate
 } = require('../ticketValidation');
-
-function parseTicketId(value) {
-  const id = Number(value);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
-}
 
 router.post('/tickets', auth, (req, res) => {
   const validation = validateTicketInput(req.body);
@@ -65,15 +61,12 @@ router.patch('/tickets/:id', auth, admin, (req, res) => {
   return res.json(db.prepare('SELECT * FROM tickets WHERE id = ?').get(id));
 });
 
-router.post('/tickets/:id/comments', auth, (req, res) => {
-  const id = parseTicketId(req.params.id);
-  if (!id) return res.status(400).json({ error: 'Ticket ID must be a positive integer.' });
+router.get('/tickets/:id', auth, requireTicketAccess, (req, res) => {
+  return res.json(req.ticket);
+});
 
-  const ticket = db.prepare('SELECT * FROM tickets WHERE id = ?').get(id);
-  if (!ticket) return res.status(404).json({ error: 'Ticket not found.' });
-  if (req.user.role !== 'admin' && ticket.user_id !== req.user.id) {
-    return res.status(403).json({ error: 'Not allowed.' });
-  }
+router.post('/tickets/:id/comments', auth, requireTicketAccess, (req, res) => {
+  const id = req.ticket.id;
 
   const body = typeof req.body.body === 'string' ? req.body.body.trim() : '';
   if (!body || body.length > 3000) {
@@ -89,15 +82,8 @@ router.post('/tickets/:id/comments', auth, (req, res) => {
   return res.status(201).json(comment);
 });
 
-router.get('/tickets/:id/comments', auth, (req, res) => {
-  const id = parseTicketId(req.params.id);
-  if (!id) return res.status(400).json({ error: 'Ticket ID must be a positive integer.' });
-
-  const ticket = db.prepare('SELECT * FROM tickets WHERE id = ?').get(id);
-  if (!ticket) return res.status(404).json({ error: 'Ticket not found.' });
-  if (req.user.role !== 'admin' && ticket.user_id !== req.user.id) {
-    return res.status(403).json({ error: 'Not allowed.' });
-  }
+router.get('/tickets/:id/comments', auth, requireTicketAccess, (req, res) => {
+  const id = req.ticket.id;
 
   const comments = db.prepare(
     'SELECT c.*, u.name FROM comments c JOIN users u ON u.id = c.user_id WHERE c.ticket_id = ? ORDER BY c.created_at, c.id'
