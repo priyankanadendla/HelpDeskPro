@@ -8,7 +8,7 @@ const DEFAULT_CALENDAR = Object.freeze({
 });
 
 function parseClock(value) {
-  if (typeof value !== 'string' || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(value)) {
+  if (typeof value !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) {
     throw new TypeError('Time must use HH:MM in 24-hour format.');
   }
   const [hours, minutes] = value.split(':').map(Number);
@@ -26,7 +26,7 @@ function normalizeCalendar(input = {}) {
     throw new TypeError('Working days must contain weekday numbers from 0 to 6.');
   }
   const holidays = input.holidays || [];
-  if (!Array.isArray(holidays) || holidays.some((day) => typeof day !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(day))) {
+  if (!Array.isArray(holidays) || holidays.some((day) => typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day))) {
     throw new TypeError('Holidays must be ISO calendar dates.');
   }
   return {
