@@ -5,6 +5,7 @@ const { auth } = require('../middleware');
 const { createRateLimiter } = require('../rateLimit');
 const { validateRegistration, validateLogin } = require('../validation');
 const { issueToken } = require('../tokenService');
+const { validateProfile } = require('../profileValidation');
 
 const authLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20 });
 
@@ -58,5 +59,13 @@ router.post('/login', authLimiter, (req, res) => {
 });
 
 router.get('/me', auth, (req, res) => res.json({ user: req.user }));
+
+router.patch('/profile', auth, (req, res) => {
+  const validation = validateProfile(req.body);
+  if (!validation.valid) return res.status(400).json({ error: 'Please correct the profile fields.', details: validation.errors });
+  db.prepare('UPDATE users SET name = ? WHERE id = ?').run(validation.value.name, req.user.id);
+  const user = db.prepare('SELECT id, name, email, role FROM users WHERE id = ?').get(req.user.id);
+  return res.json({ user });
+});
 
 module.exports = router;
