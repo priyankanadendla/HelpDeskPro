@@ -144,6 +144,18 @@ router.patch('/admin/users/:id/role', auth, admin, (req, res) => {
   return res.json(db.prepare('SELECT id, name, email, role FROM users WHERE id = ?').get(id));
 });
 
+router.get('/admin/export/tickets.csv', auth, support, (req, res) => {
+  const { toCsv } = require('../csvExport');
+  const rows = db.prepare(
+    'SELECT t.id, t.title, t.category, t.priority, t.status, t.assigned_to, t.created_at, t.updated_at, u.name AS requester, u.email AS requester_email FROM tickets t JOIN users u ON u.id = t.user_id ORDER BY t.created_at DESC, t.id DESC'
+  ).all();
+  const csv = toCsv(rows, ['id', 'title', 'category', 'priority', 'status', 'assigned_to', 'requester', 'requester_email', 'created_at', 'updated_at']);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="helpdesk-tickets.csv"');
+  res.setHeader('Cache-Control', 'no-store');
+  return res.send(csv);
+});
+
 router.get('/admin/analytics', auth, support, (req, res) => {
   const byCategory = db.prepare(
     'SELECT category AS label, COUNT(*) AS count FROM tickets GROUP BY category ORDER BY count DESC, label ASC'
