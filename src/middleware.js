@@ -1,7 +1,5 @@
-const jwt = require('jsonwebtoken');
-const { loadConfig } = require('./config');
-
-const { jwtSecret: SECRET } = loadConfig();
+const db = require('./database');
+const { verifyToken } = require('./tokenService');
 
 function auth(req, res, next) {
   try {
@@ -10,7 +8,21 @@ function auth(req, res, next) {
       return res.status(401).json({ error: 'Please sign in again.' });
     }
 
-    req.user = jwt.verify(authorization.slice(7), SECRET);
+    const claims = verifyToken(authorization.slice(7));
+    const userId = Number(claims.sub);
+    if (!Number.isSafeInteger(userId) || userId < 1) {
+      return res.status(401).json({ error: 'Please sign in again.' });
+    }
+
+    const account = db.prepare(
+      'SELECT id, name, email, role FROM users WHERE id = ?'
+    ).get(userId);
+
+    if (!account) {
+      return res.status(401).json({ error: 'Please sign in again.' });
+    }
+
+    req.user = account;
     return next();
   } catch {
     return res.status(401).json({ error: 'Please sign in again.' });
@@ -24,4 +36,4 @@ function admin(req, res, next) {
   return next();
 }
 
-module.exports = { auth, admin, SECRET };
+module.exports = { auth, admin };

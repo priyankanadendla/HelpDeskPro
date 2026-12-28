@@ -1,10 +1,10 @@
 const router = require('express').Router();
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
 const db = require('../database');
-const { SECRET, auth } = require('../middleware');
+const { auth } = require('../middleware');
 const { createRateLimiter } = require('../rateLimit');
 const { validateRegistration, validateLogin } = require('../validation');
+const { issueToken } = require('../tokenService');
 
 const authLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20 });
 
@@ -24,8 +24,7 @@ router.post('/register', authLimiter, (req, res) => {
     ).run(name, email, bcrypt.hashSync(password, 12));
 
     const user = { id: result.lastInsertRowid, name, email, role: 'user' };
-    const token = jwt.sign(user, SECRET, { expiresIn: '7d' });
-    return res.status(201).json({ user, token });
+    return res.status(201).json({ user, token: issueToken(user) });
   } catch (error) {
     if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
       return res.status(409).json({ error: 'Email already registered.' });
@@ -55,8 +54,7 @@ router.post('/login', authLimiter, (req, res) => {
     email: account.email,
     role: account.role
   };
-  const token = jwt.sign(user, SECRET, { expiresIn: '7d' });
-  return res.json({ user, token });
+  return res.json({ user, token: issueToken(user) });
 });
 
 router.get('/me', auth, (req, res) => res.json({ user: req.user }));
