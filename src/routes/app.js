@@ -4,6 +4,7 @@ const { auth, admin, support } = require('../middleware');
 const { parseTicketId, requireTicketAccess } = require('../ticketAccess');
 const { parsePagination, paginationMetadata } = require('../pagination');
 const { calculateDueAt } = require('../sla');
+const { createNotification } = require('../notifications');
 const { resolveUpdatedDueAt } = require('../ticketSla');
 const { canTransitionStatus } = require('../ticketWorkflow');
 const {
@@ -113,6 +114,9 @@ router.patch('/tickets/:id', auth, support, (req, res) => {
   });
   saveChanges();
 
+  if (changes.length && req.user.id !== existing.user_id) {
+    createNotification(existing.user_id, id, 'ticket_update', `Ticket #${id} was updated by the support team.`);
+  }
   return res.json(db.prepare('SELECT * FROM tickets WHERE id = ?').get(id));
 });
 
@@ -134,6 +138,12 @@ router.post('/tickets/:id/comments', auth, requireTicketAccess, (req, res) => {
   const comment = db.prepare(
     'SELECT c.*, u.name FROM comments c JOIN users u ON u.id = c.user_id WHERE c.id = ?'
   ).get(result.lastInsertRowid);
+  if (req.user.id !== req.ticket.user_id) {
+    createNotification(req.ticket.user_id, id, 'comment', `A support team member commented on ticket #${id}.`);
+  } else {
+    const agents = db.prepare("SELECT id FROM users WHERE role IN ('agent', 'admin') AND id != ?").all(req.user.id);
+    for (const agent of agents) createNotification(agent.id, id, 'comment', `A requester commented on ticket #${id}.`);
+  }
   return res.status(201).json(comment);
 });
 
@@ -151,6 +161,19 @@ router.get('/tickets/:id/comments', auth, requireTicketAccess, (req, res) => {
     'SELECT c.*, u.name FROM comments c JOIN users u ON u.id = c.user_id WHERE c.ticket_id = ? ORDER BY c.created_at, c.id'
   ).all(id);
   return res.json(comments);
+});
+
+router.get('/notifications', auth, (req, res) => {
+  const items = db.prepare('SELECT id, ticket_id, type, message, read_at, created_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 50').all(req.user.id);
+  return res.json({ items, unread: items.filter((item) => !item.read_at).length });
+});
+
+router.patch('/notifications/:id/read', auth, (req, res) => {
+  const id = parseTicketId(req.params.id);
+  if (!id) return res.status(400).json({ error: 'Notification ID must be a positive integer.' });
+  const result = db.prepare('UPDATE notifications SET read_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?').run(id, req.user.id);
+  if (!result.changes) return res.status(404).json({ error: 'Notification not found.' });
+  return res.json({ success: true });
 });
 
 router.get('/support/agents', auth, support, (req, res) => {
