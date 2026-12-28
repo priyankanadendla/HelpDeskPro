@@ -1,0 +1,1 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {normalizeReason}=require('../src/routes/reopenRequests');test('reopen reasons must be meaningful and bounded',()=>{assert.equal(normalizeReason('  Need more help  '),'Need more help');assert.equal(normalizeReason('no'),null);assert.equal(normalizeReason('x'.repeat(501)),null);});
