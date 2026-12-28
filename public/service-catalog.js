@@ -275,6 +275,10 @@
     ensureWorkspace();
     const catalogButton = $('#serviceCatalogButton');
     if (catalogButton) catalogButton.addEventListener('dblclick', hideWorkspace);
+    for (const selector of ['#newBtn', '#myBtn', '#allBtn']) {
+      const button = $(selector);
+      if (button) button.addEventListener('click', hideWorkspace);
+    }
     const main = $('main');
     if (main) {
       const observer = new MutationObserver(() => {
