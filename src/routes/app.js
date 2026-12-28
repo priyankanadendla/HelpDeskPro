@@ -2,6 +2,7 @@ const router = require('express').Router();
 const db = require('../database');
 const { auth, admin } = require('../middleware');
 const { parseTicketId, requireTicketAccess } = require('../ticketAccess');
+const { parsePagination, paginationMetadata } = require('../pagination');
 const {
   validateTicketInput,
   validateTicketUpdate
@@ -25,17 +26,21 @@ router.post('/tickets', auth, (req, res) => {
 });
 
 router.get('/tickets/mine', auth, (req, res) => {
-  const tickets = db.prepare(
-    'SELECT * FROM tickets WHERE user_id = ? ORDER BY updated_at DESC'
-  ).all(req.user.id);
-  return res.json(tickets);
+  const { page, limit, offset } = parsePagination(req.query);
+  const total = db.prepare('SELECT COUNT(*) AS count FROM tickets WHERE user_id = ?').get(req.user.id).count;
+  const items = db.prepare(
+    'SELECT * FROM tickets WHERE user_id = ? ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?'
+  ).all(req.user.id, limit, offset);
+  return res.json({ items, pagination: paginationMetadata(total, page, limit) });
 });
 
 router.get('/tickets', auth, admin, (req, res) => {
-  const tickets = db.prepare(
-    'SELECT t.*, u.name AS requester, u.email FROM tickets t JOIN users u ON u.id = t.user_id ORDER BY t.updated_at DESC'
-  ).all();
-  return res.json(tickets);
+  const { page, limit, offset } = parsePagination(req.query);
+  const total = db.prepare('SELECT COUNT(*) AS count FROM tickets').get().count;
+  const items = db.prepare(
+    'SELECT t.*, u.name AS requester, u.email FROM tickets t JOIN users u ON u.id = t.user_id ORDER BY t.updated_at DESC, t.id DESC LIMIT ? OFFSET ?'
+  ).all(limit, offset);
+  return res.json({ items, pagination: paginationMetadata(total, page, limit) });
 });
 
 router.patch('/tickets/:id', auth, admin, (req, res) => {
