@@ -1,0 +1,4 @@
+const TRANSITIONS=Object.freeze({New:['Open','Cancelled'],Open:['In Progress','On Hold','Cancelled'],'In Progress':['On Hold','Resolved','Open'],'On Hold':['Open','In Progress','Cancelled'],Resolved:['Closed','Open'],Closed:['Open'],Cancelled:[]});
+function canTransition(from,to){return Object.prototype.hasOwnProperty.call(TRANSITIONS,from)&&TRANSITIONS[from].includes(to);}
+function transitionTicket(ticket,nextState,options={}){if(!ticket||typeof ticket!=='object')throw new TypeError('Ticket is required.');if(!canTransition(ticket.status,nextState))return {valid:false,reason:'invalid_transition',ticket};if(nextState==='Resolved'&&options.requireResolutionNote&&!String(options.resolutionNote||'').trim())return {valid:false,reason:'resolution_note_required',ticket};return {valid:true,ticket:{...ticket,status:nextState,updatedAt:options.now||new Date().toISOString()}};}
+module.exports={TRANSITIONS,canTransition,transitionTicket};
