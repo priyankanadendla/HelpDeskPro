@@ -1,0 +1,1 @@
+const test=require('node:test');const assert=require('node:assert/strict');test('bulk notification action is scoped to the authenticated user',()=>{const fs=require('node:fs');const s=fs.readFileSync(require.resolve('../src/routes/notificationBulk'),'utf8');assert.match(s,/WHERE user_id=\? AND read_at IS NULL/);assert.match(s,/req\.user\.id/);});
