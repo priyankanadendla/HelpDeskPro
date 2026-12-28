@@ -73,7 +73,7 @@ function parseRequestQuery(query = {}) {
 }
 
 function escapeLike(value) {
-  return String(value);
+  return String(value).replace(/[\\%_]/g, '\\return String(value);');
 }
 
 function buildCatalogWhere(filters = {}, alias = 'c') {
