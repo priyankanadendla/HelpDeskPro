@@ -1,0 +1,4 @@
+'use strict';
+function diffObjects(before={},after={},options={}){if(!before||typeof before!=='object'||Array.isArray(before)||!after||typeof after!=='object'||Array.isArray(after))throw new TypeError('Inputs must be objects.');const ignored=new Set(options.ignore||['password','password_hash','token','refresh_token']),keys=new Set([...Object.keys(before),...Object.keys(after)]),changes=[];for(const field of [...keys].sort()){if(ignored.has(field))continue;const from=before[field]??null,to=after[field]??null;if(!Object.is(from,to))changes.push({field,from,to});}return changes;}
+function summarizeChanges(changes){if(!Array.isArray(changes))throw new TypeError('Changes must be an array.');return changes.map(x=>String(x.field)).join(', ');}
+module.exports={diffObjects,summarizeChanges};
