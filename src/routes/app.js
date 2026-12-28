@@ -4,6 +4,7 @@ const { auth, admin, support } = require('../middleware');
 const { parseTicketId, requireTicketAccess } = require('../ticketAccess');
 const { parsePagination, paginationMetadata } = require('../pagination');
 const { calculateDueAt } = require('../sla');
+const { resolveUpdatedDueAt } = require('../ticketSla');
 const { canTransitionStatus } = require('../ticketWorkflow');
 const {
   validateTicketInput,
@@ -93,14 +94,15 @@ router.patch('/tickets/:id', auth, support, (req, res) => {
   }
 
   const next = { ...existing, ...validation.value };
+  const dueAt = resolveUpdatedDueAt(existing, next.priority);
   const changes = ['status', 'priority', 'assigned_to']
     .filter((field) => next[field] !== existing[field])
     .map((field) => ({ field, previous: existing[field], current: next[field] }));
 
   const saveChanges = db.transaction(() => {
     db.prepare(
-      'UPDATE tickets SET status = ?, priority = ?, assigned_to = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
-    ).run(next.status, next.priority, next.assigned_to, id);
+      'UPDATE tickets SET status = ?, priority = ?, assigned_to = ?, due_at = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
+    ).run(next.status, next.priority, next.assigned_to, dueAt, id);
 
     const insertEvent = db.prepare(
       'INSERT INTO ticket_events(ticket_id, actor_id, event_type, old_value, new_value) VALUES(?, ?, ?, ?, ?)'
