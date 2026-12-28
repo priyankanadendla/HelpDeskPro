@@ -1,0 +1,1 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {normalizeRelation}=require('../src/routes/relatedTickets');test('relations accept known types and positive ids',()=>{assert.deepEqual(normalizeRelation({relatedTicketId:9,relation:'duplicate'}),{relatedTicketId:9,relation:'duplicate'});assert.equal(normalizeRelation({relatedTicketId:0}),null);});
