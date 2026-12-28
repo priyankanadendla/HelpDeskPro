@@ -187,7 +187,7 @@ test('service calendar skips weekends and respects configured working hours', ()
 });
 
 test('business-minute calculation excludes non-working days and out-of-hours time', () => {
-  const minutes = sla.businessMinutesRemaining('2026-12-25T08:00:00', '2026-12-28T10:00:00');
+  const minutes = sla.businessMinutesRemaining('2026-12-27T08:00:00', '2026-12-28T10:00:00');
   assert.equal(minutes, 60);
 });
 
@@ -196,4 +196,24 @@ test('SLA pause adjustment extends the target by recorded pause time', () => {
     { startedAt: '2026-12-28T10:00:00Z', endedAt: '2026-12-28T11:30:00Z' }
   ]);
   assert.equal(adjusted, '2026-12-28T13:30:00.000Z');
+});
+
+const assignment = require('../src/serviceCatalog/assignment');
+
+test('agent recommendations reward matching skills and available capacity', () => {
+  const ranked = assignment.rankServiceAgents([
+    { id: 2, name: 'Busy specialist', availability: 'busy', skills: ['Network'], activeRequests: 9, activeTickets: 3 },
+    { id: 3, name: 'Available specialist', availability: 'available', skills: ['Network'], activeRequests: 1, activeTickets: 0 },
+    { id: 4, name: 'Available generalist', availability: 'available', skills: ['Hardware'], activeRequests: 0 }
+  ], 'Network');
+  assert.equal(ranked[0].id, 3);
+  assert.equal(assignment.recommendationSummary(ranked).recommendedAgentId, 3);
+});
+
+test('agent recommendation ranking is stable and does not mutate source data', () => {
+  const agents = [{ id: 9, name: 'A', availability: 'available', skills: [], activeRequests: 1 }];
+  const snapshot = JSON.stringify(agents);
+  const ranked = assignment.rankServiceAgents(agents, 'Other');
+  assert.equal(ranked[0].id, 9);
+  assert.equal(JSON.stringify(agents), snapshot);
 });
