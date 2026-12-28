@@ -1,0 +1,3 @@
+function retryDelay(attempt,options={}){if(!Number.isInteger(attempt)||attempt<1)throw new RangeError('Attempt must be a positive integer.');const base=Number(options.baseDelayMs??500),cap=Number(options.maxDelayMs??30000),factor=Number(options.factor??2);if(![base,cap,factor].every(Number.isFinite)||base<0||cap<0||factor<1)throw new RangeError('Retry options are invalid.');return Math.min(cap,base*factor**(attempt-1));}
+function buildRetrySchedule(maxAttempts,options={}){if(!Number.isInteger(maxAttempts)||maxAttempts<0||maxAttempts>100)throw new RangeError('Max attempts must be between 0 and 100.');return Array.from({length:maxAttempts},(_,i)=>({attempt:i+1,delayMs:retryDelay(i+1,options)}));}
+module.exports={retryDelay,buildRetrySchedule};
