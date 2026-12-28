@@ -43,6 +43,7 @@ app.use('/api', require('./src/routes/knowledgeFeedback'));
 app.use('/api', require('./src/routes/ticketWatchers'));
 app.use('/api', require('./src/routes/savedTicketFilters'));
 app.use('/api', require('./src/routes/ticketRatings'));
+app.use('/api', require('./src/routes/ticketTags'));
 
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
