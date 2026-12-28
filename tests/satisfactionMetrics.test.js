@@ -1,0 +1,3 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {summarizeSatisfaction}=require('../src/satisfactionMetrics');
+test('calculates average and positive percentage',()=>{const r=summarizeSatisfaction([{rating:5},{rating:4},{rating:2}]);assert.equal(r.average,3.67);assert.equal(r.positivePercent,66.67);});
+test('handles empty input and invalid ratings',()=>{assert.equal(summarizeSatisfaction([]).average,null);assert.throws(()=>summarizeSatisfaction([{rating:6}]),RangeError);});
