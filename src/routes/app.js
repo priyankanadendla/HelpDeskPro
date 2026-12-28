@@ -4,6 +4,7 @@ const { auth, admin, support } = require('../middleware');
 const { parseTicketId, requireTicketAccess } = require('../ticketAccess');
 const { parsePagination, paginationMetadata } = require('../pagination');
 const { calculateDueAt } = require('../sla');
+const { canTransitionStatus } = require('../ticketWorkflow');
 const {
   validateTicketInput,
   validateTicketUpdate
@@ -85,6 +86,10 @@ router.patch('/tickets/:id', auth, support, (req, res) => {
   if (Object.hasOwn(validation.value, 'assigned_to') && validation.value.assigned_to) {
     const assignee = db.prepare("SELECT id FROM users WHERE email = ? AND role IN ('agent', 'admin')").get(validation.value.assigned_to);
     if (!assignee) return res.status(400).json({ error: 'Assignee must be an active support team member email.' });
+  }
+
+  if (validation.value.status && !canTransitionStatus(existing.status, validation.value.status)) {
+    return res.status(409).json({ error: `Cannot move a ticket from ${existing.status} to ${validation.value.status}.` });
   }
 
   const next = { ...existing, ...validation.value };
