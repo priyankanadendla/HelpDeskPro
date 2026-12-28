@@ -26,6 +26,7 @@ const {
   pagination
 } = require('../serviceCatalog/query');
 const { summarize } = require('../serviceCatalog/analytics');
+const { rankServiceAgents, recommendationSummary } = require('../serviceCatalog/assignment');
 const { getFormDefinition, validateCategoryAnswers } = require('../serviceCatalog/forms');
 const { calculateServiceDueAt } = require('../serviceCatalog/sla');
 
@@ -267,6 +268,43 @@ router.post('/service-requests/:id/comments', (req, res) => {
   const result = db.prepare('INSERT INTO service_request_comments(request_id, author_id, visibility, body) VALUES(?, ?, ?, ?)').run(id.value, req.user.id, visibility, body);
   insertEvent(id.value, req.user.id, 'commented', '', visibility, 'Request comment added.');
   return res.status(201).json(db.prepare('SELECT c.*, u.name AS author_name FROM service_request_comments c JOIN users u ON u.id=c.author_id WHERE c.id=?').get(result.lastInsertRowid));
+});
+
+
+router.get('/service-requests/:id/assignment-recommendations', (req, res) => {
+  if (!isSupport(req.user)) return fail(res, 403, 'Support access is required.');
+  const id = safeId(req.params.id);
+  if (!id.valid) return fail(res, 400, id.error);
+  const request = getRequest(id.value);
+  if (!request) return fail(res, 404, 'Service request not found.');
+  const agents = db.prepare("SELECT u.id, u.name, u.email, COALESCE(a.status, 'available') AS availability FROM users u LEFT JOIN agent_availability a ON a.user_id=u.id WHERE u.role IN ('agent','admin') ORDER BY u.name").all();
+  const activeCounts = db.prepare("SELECT assigned_to, COUNT(*) AS total FROM service_requests WHERE status IN ('Submitted','Awaiting Approval','Approved','In Progress','Waiting for Requester') AND assigned_to IS NOT NULL GROUP BY assigned_to").all();
+  const overdueCounts = db.prepare("SELECT assigned_to, COUNT(*) AS total FROM service_requests WHERE status IN ('Submitted','Awaiting Approval','Approved','In Progress','Waiting for Requester') AND target_at IS NOT NULL AND julianday(target_at)<julianday('now') AND assigned_to IS NOT NULL GROUP BY assigned_to").all();
+  const ticketCounts = db.prepare("SELECT assigned_to, COUNT(*) AS total FROM tickets WHERE status NOT IN ('Resolved','Closed') AND assigned_to IS NOT NULL GROUP BY assigned_to").all();
+  const skillRows = db.prepare('SELECT user_id, skill FROM agent_skills ORDER BY skill').all();
+  const activeMap = new Map(activeCounts.map((row) => [row.assigned_to, row.total]));
+  const overdueMap = new Map(overdueCounts.map((row) => [row.assigned_to, row.total]));
+  const ticketMap = new Map(ticketCounts.map((row) => [row.assigned_to, row.total]));
+  const skillMap = new Map();
+  for (const row of skillRows) {
+    if (!skillMap.has(row.user_id)) skillMap.set(row.user_id, []);
+    skillMap.get(row.user_id).push(row.skill);
+  }
+  const enriched = agents.map((agent) => ({
+    ...agent,
+    skills: skillMap.get(agent.id) || [],
+    activeRequests: activeMap.get(agent.id) || 0,
+    activeTickets: ticketMap.get(agent.email) || 0,
+    overdueRequests: overdueMap.get(agent.id) || 0,
+    maxCapacity: 12
+  }));
+  const recommendations = rankServiceAgents(enriched, request.category);
+  return res.json({
+    requestId: id.value,
+    category: request.category,
+    summary: recommendationSummary(recommendations),
+    recommendations
+  });
 });
 
 router.get('/admin/service-catalog/analytics', (req, res) => {
