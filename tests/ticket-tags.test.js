@@ -1,0 +1,1 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {normalizeTag}=require('../src/routes/ticketTags');test('ticket tags are normalized and constrained',()=>{assert.equal(normalizeTag('  Bug-Fix '),'bug-fix');assert.equal(normalizeTag('bad tag'),null);assert.equal(normalizeTag('x'.repeat(25)),null);});
