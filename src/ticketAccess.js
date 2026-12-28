@@ -1,5 +1,4 @@
 const db = require('./database');
-const { support } = require('./middleware');
 
 function parseTicketId(value) {
   const id = Number(value);
