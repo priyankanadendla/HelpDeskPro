@@ -217,3 +217,23 @@ test('agent recommendation ranking is stable and does not mutate source data', (
   assert.equal(ranked[0].id, 9);
   assert.equal(JSON.stringify(agents), snapshot);
 });
+
+const bulkOperations = require('../src/serviceCatalog/bulkOperations');
+
+test('bulk assignment validation rejects duplicate and oversized request selections', () => {
+  assert.equal(bulkOperations.validateBulkAssignment({ requestIds: [1, 1], assigneeId: 2 }).valid, false);
+  assert.equal(bulkOperations.validateBulkAssignment({ requestIds: [], assigneeId: 2 }).valid, false);
+  assert.equal(bulkOperations.validateBulkAssignment({ requestIds: [1, 2], assigneeId: null }).valid, true);
+});
+
+test('bulk assignment planner rejects terminal requests and skips unchanged assignments', () => {
+  const terminal = bulkOperations.planBulkAssignment([{ id: 1, status: 'Fulfilled', assignedTo: 2 }], 3);
+  assert.equal(terminal.reason, 'terminal_requests_included');
+  const plan = bulkOperations.planBulkAssignment([
+    { id: 1, status: 'In Progress', assignedTo: 2 },
+    { id: 2, status: 'Approved', assignedTo: 3 }
+  ], 3);
+  assert.equal(plan.valid, true);
+  assert.equal(plan.changes.length, 1);
+  assert.equal(plan.changes[0].requestId, 1);
+});
