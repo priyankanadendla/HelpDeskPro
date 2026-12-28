@@ -19,8 +19,8 @@ router.post('/tickets', auth, (req, res) => {
 
   const { title, description, category, priority } = validation.value;
   const result = db.prepare(
-    'INSERT INTO tickets(user_id, title, description, category, priority) VALUES(?, ?, ?, ?, ?)'
-  ).run(req.user.id, title, description, category, priority);
+    'INSERT INTO tickets(user_id, title, description, category, priority, due_at) VALUES(?, ?, ?, ?, ?, ?)'
+  ).run(req.user.id, title, description, category, priority, calculateDueAt(priority));
   const ticket = db.prepare('SELECT * FROM tickets WHERE id = ?').get(result.lastInsertRowid);
   return res.status(201).json(ticket);
 });
@@ -37,6 +37,7 @@ router.get('/tickets/mine', auth, (req, res) => {
 router.get('/tickets', auth, support, (req, res) => {
   const { page, limit, offset } = parsePagination(req.query);
   const total = db.prepare('SELECT COUNT(*) AS count FROM tickets').get().count;
+  const overdue = db.prepare("SELECT COUNT(*) AS count FROM tickets WHERE due_at IS NOT NULL AND julianday(due_at) < julianday('now') AND status NOT IN ('Resolved', 'Closed')").get().count;
   const items = db.prepare(
     'SELECT t.*, u.name AS requester, u.email FROM tickets t JOIN users u ON u.id = t.user_id ORDER BY t.updated_at DESC, t.id DESC LIMIT ? OFFSET ?'
   ).all(limit, offset);
@@ -179,7 +180,8 @@ router.get('/admin/summary', auth, support, (req, res) => {
     total,
     open: byStatus.Open || 0,
     inProgress: byStatus['In Progress'] || 0,
-    resolved: byStatus.Resolved || 0
+    resolved: byStatus.Resolved || 0,
+    overdue
   });
 });
 

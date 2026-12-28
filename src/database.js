@@ -26,6 +26,7 @@ db.exec(`
     assigned_to TEXT DEFAULT '',
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    due_at TEXT,
     FOREIGN KEY(user_id) REFERENCES users(id)
   );
 
@@ -58,5 +59,10 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_ticket_events_ticket_created
     ON ticket_events(ticket_id, created_at DESC, id DESC);
 `);
+
+const ticketColumns = db.prepare('PRAGMA table_info(tickets)').all();
+if (!ticketColumns.some((column) => column.name === 'due_at')) {
+  db.exec('ALTER TABLE tickets ADD COLUMN due_at TEXT');
+}
 
 module.exports = db;
