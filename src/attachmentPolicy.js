@@ -1,0 +1,4 @@
+'use strict';
+const DEFAULTS=Object.freeze({maxBytes:5*1024*1024,allowedMimeTypes:['image/png','image/jpeg','application/pdf','text/plain']});
+function validateAttachment(file,options={}){const p={...DEFAULTS,...options},errors=[];if(!file||typeof file!=='object')return {valid:false,errors:['A file is required.']};if(!Number.isSafeInteger(file.size)||file.size<=0)errors.push('File size must be a positive integer.');else if(file.size>p.maxBytes)errors.push('File exceeds maximum size.');if(!p.allowedMimeTypes.includes(file.mimetype))errors.push('File type is not allowed.');if(typeof file.originalname!=='string'||!file.originalname.trim())errors.push('File name is required.');if(file.originalname&&/[\\/\\0]/.test(file.originalname))errors.push('File name contains path characters.');return {valid:errors.length===0,errors};}
+module.exports={DEFAULTS,validateAttachment};
