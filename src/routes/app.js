@@ -205,8 +205,15 @@ router.get('/support/agents', auth, support, (req, res) => {
 });
 
 router.get('/admin/users', auth, admin, (req, res) => {
-  const users = db.prepare('SELECT id, name, email, role, created_at FROM users ORDER BY created_at DESC').all();
-  return res.json(users);
+  const { parseUserQuery } = require('../userQuery');
+  const parsed = parseUserQuery(req.query);
+  if (!parsed.valid) return res.status(400).json({ error: 'Invalid user search.', details: parsed.errors });
+  const { page, limit, offset } = parsePagination(req.query);
+  const where = parsed.search ? 'WHERE name LIKE ? OR email LIKE ?' : '';
+  const params = parsed.search ? [`%${parsed.search}%`, `%${parsed.search}%`] : [];
+  const total = db.prepare(`SELECT COUNT(*) AS count FROM users ${where}`).get(...params).count;
+  const users = db.prepare(`SELECT id, name, email, role, created_at FROM users ${where} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`).all(...params, limit, offset);
+  return res.json({ items: users, pagination: paginationMetadata(total, page, limit) });
 });
 
 router.patch('/admin/users/:id/role', auth, admin, (req, res) => {
