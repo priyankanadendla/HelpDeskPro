@@ -144,6 +144,19 @@ router.patch('/admin/users/:id/role', auth, admin, (req, res) => {
   return res.json(db.prepare('SELECT id, name, email, role FROM users WHERE id = ?').get(id));
 });
 
+router.get('/admin/analytics', auth, support, (req, res) => {
+  const byCategory = db.prepare(
+    'SELECT category AS label, COUNT(*) AS count FROM tickets GROUP BY category ORDER BY count DESC, label ASC'
+  ).all();
+  const byPriority = db.prepare(
+    'SELECT priority AS label, COUNT(*) AS count FROM tickets GROUP BY priority ORDER BY count DESC, label ASC'
+  ).all();
+  const recentActivity = db.prepare(
+    "SELECT date(created_at) AS day, COUNT(*) AS count FROM tickets WHERE created_at >= datetime('now', '-13 days') GROUP BY date(created_at) ORDER BY day ASC"
+  ).all();
+  return res.json({ byCategory, byPriority, recentActivity });
+});
+
 router.get('/admin/summary', auth, support, (req, res) => {
   const total = db.prepare('SELECT COUNT(*) AS count FROM tickets').get().count;
   const counts = db.prepare(
