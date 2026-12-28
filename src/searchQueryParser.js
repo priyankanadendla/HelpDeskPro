@@ -1,0 +1,4 @@
+'use strict';
+const ALLOWED=new Set(['status','priority','assignee','tag']);
+function parseSearchQuery(value,options={}){if(typeof value!=='string')throw new TypeError('Query must be a string.');const max=options.maxLength||200,q=value.trim();if(q.length>max)throw new RangeError('Query is too long.');const terms=[],filters={};for(const token of q.match(/(?:[^\\s"]+|"[^"]*")+/g)||[]){const i=token.indexOf(':');if(i>0&&ALLOWED.has(token.slice(0,i).toLowerCase())){const v=token.slice(i+1).replace(/^"|"$/g,'');if(v)filters[token.slice(0,i).toLowerCase()]=v;else terms.push(token);}else terms.push(token.replace(/^"|"$/g,''));}return {terms,filters};}
+module.exports={ALLOWED,parseSearchQuery};
