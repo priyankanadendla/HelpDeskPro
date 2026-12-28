@@ -169,35 +169,66 @@
     });
   }
 
-  function openRequestForm(itemId) {
+  async function openRequestForm(itemId) {
     const item = state.items.find((entry) => entry.id === itemId);
     if (!item) return;
     const body = $('#body');
     const modal = $('#modal');
     if (!body || !modal) return;
-    body.innerHTML = `
-      <small>SERVICE REQUEST</small><h2>${escapeHtml(item.title)}</h2>
-      <p>${escapeHtml(item.description)}</p>
-      <form id="serviceRequestForm">
-        <label>Request title<input name="title" maxlength="120" value="${escapeHtml(item.title)}" required></label>
-        <label>Additional details<textarea name="description" maxlength="5000" placeholder="Describe what you need…"></textarea></label>
-        <label>Priority<select name="priority"><option>Low</option><option ${item.defaultPriority === 'Medium' ? 'selected' : ''}>Medium</option><option ${item.defaultPriority === 'High' ? 'selected' : ''}>High</option><option ${item.defaultPriority === 'Urgent' ? 'selected' : ''}>Urgent</option></select></label>
-        <button class="btn" type="submit">Create request</button>
-      </form>`;
-    modal.classList.remove('hide');
-    $('#serviceRequestForm').addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const values = Object.fromEntries(new FormData(event.currentTarget));
-      try {
-        const created = await api('/service-requests', { method: 'POST', body: JSON.stringify({ catalogItemId: itemId, ...values }) });
-        await api('/service-requests/' + created.id + '/submit', { method: 'POST', body: '{}' });
-        modal.classList.add('hide');
-        notify('Service request submitted.');
-        await refreshWorkspace();
-      } catch (error) {
-        notify(error.message);
-      }
-    });
+    try {
+      const definition = await api('/service-catalog/' + itemId + '/form');
+      const fields = (definition.fields || []).map((field) => {
+        const required = field.required ? 'required' : '';
+        const label = escapeHtml(field.label) + (field.required ? ' *' : '');
+        if (field.type === 'select') {
+          return '<label>' + label + '<select name="' + escapeHtml(field.key) + '" ' + required + '><option value="">Choose…</option>' +
+            field.options.map((option) => '<option value="' + escapeHtml(option) + '">' + escapeHtml(option) + '</option>').join('') +
+            '</select></label>';
+        }
+        if (field.type === 'boolean') return '<label class="service-checkbox"><input type="checkbox" name="' + escapeHtml(field.key) + '"> ' + label + '</label>';
+        const type = field.type === 'number' || field.type === 'date' ? field.type : 'text';
+        const control = field.type === 'textarea'
+          ? '<textarea name="' + escapeHtml(field.key) + '" maxlength="' + (field.maxLength || 2000) + '" ' + required + '></textarea>'
+          : '<input name="' + escapeHtml(field.key) + '" type="' + type + '" ' + (field.maxLength ? 'maxlength="' + field.maxLength + '"' : '') + ' ' + required + '>';
+        return '<label>' + label + control + '</label>';
+      }).join('');
+      body.innerHTML = `
+        <small>SERVICE REQUEST</small><h2>${escapeHtml(item.title)}</h2>
+        <p>${escapeHtml(item.description)}</p>
+        <form id="serviceRequestForm">
+          <label>Request title<input name="title" maxlength="120" value="${escapeHtml(item.title)}" required></label>
+          <label>Additional details<textarea name="description" maxlength="5000" placeholder="Describe what you need…"></textarea></label>
+          <label>Priority<select name="priority"><option>Low</option><option ${item.defaultPriority === 'Medium' ? 'selected' : ''}>Medium</option><option ${item.defaultPriority === 'High' ? 'selected' : ''}>High</option><option ${item.defaultPriority === 'Urgent' ? 'selected' : ''}>Urgent</option></select></label>
+          <h3>Service-specific details</h3>${fields}
+          <button class="btn" type="submit">Create request</button>
+        </form>`;
+      modal.classList.remove('hide');
+      $('#serviceRequestForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const values = Object.fromEntries(new FormData(form));
+        const answers = {};
+        for (const field of definition.fields || []) {
+          const control = form.elements.namedItem(field.key);
+          if (field.type === 'boolean') answers[field.key] = Boolean(control && control.checked);
+          else if (control && control.value !== '') answers[field.key] = field.type === 'number' ? Number(control.value) : control.value;
+        }
+        try {
+          const created = await api('/service-requests', { method: 'POST', body: JSON.stringify({
+            catalogItemId: itemId, title: values.title, description: values.description,
+            priority: values.priority, answers
+          }) });
+          await api('/service-requests/' + created.id + '/submit', { method: 'POST', body: '{}' });
+          modal.classList.add('hide');
+          notify('Service request submitted.');
+          await refreshWorkspace();
+        } catch (error) {
+          notify(error.message);
+        }
+      });
+    } catch (error) {
+      notify(error.message);
+    }
   }
 
   async function openRequestDetails(id) {
