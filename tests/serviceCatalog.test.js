@@ -32,7 +32,7 @@ test('catalog validation normalizes text and tags without mutating input', () =>
 test('catalog validation rejects malformed costs, priorities and control characters', () => {
   assert.equal(domain.validateCatalogItem({ ...catalogItem, estimatedCost: -1 }).valid, false);
   assert.equal(domain.validateCatalogItem({ ...catalogItem, defaultPriority: 'Critical' }).valid, false);
-  assert.equal(domain.cleanText('hello\\u0000world', 30, 'Title').valid, false);
+  assert.equal(domain.cleanText('hello\u0000world', 30, 'Title').valid, false);
 });
 
 test('request validation bounds answer count, keys and nested values', () => {
