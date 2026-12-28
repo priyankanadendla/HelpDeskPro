@@ -1,0 +1,3 @@
+const test=require('node:test'); const assert=require('node:assert/strict'); const {planTicketMerge}=require('../src/ticketMergePlanner');
+test('deduplicates targets and excludes primary',()=>{const p=planTicketMerge({id:4},[{id:4},{id:5},{id:5},{id:6}]);assert.deepEqual(p.mergeIds,[5,6]);assert.equal(p.count,2);});
+test('validates primary and duplicates',()=>{assert.throws(()=>planTicketMerge(null,[]),TypeError);assert.throws(()=>planTicketMerge({id:1},{}),TypeError);});
